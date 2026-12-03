@@ -1,0 +1,4001 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+<!-- WattWise PWA Metadata -->
+
+<meta name="description" content="وات‌وایز؛ مدیریت هوشمند مصرف برق خانواده، محاسبه انرژی، تحلیل مصرف و صرفه‌جویی برق.">
+
+<meta name="theme-color" content="#142B45">
+
+<meta name="application-name" content="وات‌وایز">
+
+<link rel="manifest" href="./manifest.json">
+
+<meta name="mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-title" content="وات‌وایز">
+
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+ 
+  
+  <title>وات‌وایز (WattWise) | مدیریت هوشمند مصرف برق خانواده</title>
+  <!-- جلوگیری از چشمک زدن تم در بارگذاری اولیه -->
+  <script>
+    (function() {
+      try {
+        const savedTheme = localStorage.getItem('wattwise_theme_v1');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <style>
+    /* ==========================================================================
+       ۱. متغیرهای طراحی و رنگ‌بندی (Light & Dark Mode)
+       ========================================================================== */
+    :root {
+      --primary: #142B45;
+      --primary-light: #1e3f66;
+      --secondary: #12B8A6;
+      --secondary-hover: #0e9687;
+      --accent: #4C9AFF;
+      --warning: #F59E0B;
+      --warning-bg: #FEF3C7;
+      --warning-text: #92400E;
+      --danger: #EF4444;
+      --danger-bg: #FEE2E2;
+      --danger-text: #991B1B;
+      --success: #22A06B;
+      --success-bg: #DCFCE7;
+      --success-text: #166534;
+
+      --bg-main: #F3F7FA;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #E8EFF5;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --border-color: #CBD5E1;
+      --shadow-sm: 0 2px 6px rgba(20, 43, 69, 0.05);
+      --shadow-md: 0 8px 20px rgba(20, 43, 69, 0.08);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --sidebar-width: 250px;
+      --bottom-nav-height: 68px;
+    }
+
+    [data-theme="dark"] {
+      --primary: #1B3657;
+      --primary-light: #264B78;
+      --secondary: #14C8B4;
+      --secondary-hover: #10A393;
+      --accent: #60A5FA;
+      --warning: #FBBF24;
+      --warning-bg: rgba(245, 158, 11, 0.15);
+      --warning-text: #FCD34D;
+      --danger: #F87171;
+      --danger-bg: rgba(239, 68, 68, 0.15);
+      --danger-text: #FCA5A5;
+      --success: #34D399;
+      --success-bg: rgba(34, 160, 107, 0.15);
+      --success-text: #6EE7B7;
+
+      --bg-main: #101C2C;
+      --bg-card: #17273D;
+      --bg-subtle: #1F334F;
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --border-color: #2B4263;
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ==========================================================================
+       ۲. تنظیمات پایه و دسترسی‌پذیری
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      line-height: 1.65;
+      overflow-x: hidden;
+      min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      min-height: 44px;
+      min-width: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: var(--radius-sm);
+      transition: all 0.2s ease;
+    }
+
+    /* ==========================================================================
+       ۳. ساختار چیدمان (Mobile First -> Tablet -> Desktop)
+       ========================================================================== */
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding-bottom: calc(var(--bottom-nav-height) + 16px);
+    }
+
+    /* هدر موبایل و تبلت */
+    .top-header {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: bold;
+      font-size: 1.1rem;
+      color: var(--text-main);
+    }
+
+    .brand-badge {
+      font-size: 0.72rem;
+      background: var(--secondary);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: normal;
+    }
+
+    /* نوار ناوبری پایین در موبایل */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      left: 0;
+      height: var(--bottom-nav-height);
+      background-color: var(--bg-card);
+      border-top: 1px solid var(--border-color);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      z-index: 50;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .nav-item {
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      border-radius: 0;
+      padding: 6px 2px;
+      min-width: 0;
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+      stroke-width: 2;
+    }
+
+    .nav-item.active {
+      color: var(--secondary);
+      font-weight: bold;
+      background-color: rgba(18, 184, 166, 0.08);
+    }
+
+    /* سایدبار دسکتاپ */
+    .sidebar {
+      display: none;
+    }
+
+    .main-content {
+      flex: 1;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .app-container {
+        flex-direction: row;
+        padding-bottom: 0;
+      }
+
+      .top-header, .bottom-nav {
+        display: none;
+      }
+
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        width: var(--sidebar-width);
+        background-color: var(--primary);
+        color: #FFFFFF;
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        padding: 24px 16px;
+        z-index: 50;
+        box-shadow: var(--shadow-md);
+      }
+
+      .sidebar .brand-logo {
+        color: #FFFFFF;
+        margin-bottom: 28px;
+        padding: 0 8px;
+      }
+
+      .sidebar-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+      }
+
+      .sidebar .nav-item {
+        flex-direction: row;
+        justify-content: flex-start;
+        padding: 12px 14px;
+        font-size: 0.92rem;
+        color: rgba(255, 255, 255, 0.8);
+        border-radius: var(--radius-sm);
+        gap: 12px;
+      }
+
+      .sidebar .nav-item:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        color: #FFFFFF;
+      }
+
+      .sidebar .nav-item.active {
+        background-color: var(--secondary);
+        color: #FFFFFF;
+        font-weight: bold;
+      }
+
+      .sidebar-footer {
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+        padding-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .main-content {
+        margin-right: var(--sidebar-width);
+        padding: 28px 32px;
+      }
+    }
+
+    /* ==========================================================================
+       ۴. کامپوننت‌های رابط کاربری (کارت‌ها، دکمه‌ها، فرم‌ها، بج‌ها)
+       ========================================================================== */
+    .page-section {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .page-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .page-title {
+      font-size: 1.35rem;
+      font-weight: bold;
+      color: var(--text-main);
+    }
+
+    .page-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 1024px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    }
+
+    /* دکمه‌ها */
+    .btn {
+      padding: 10px 16px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-primary {
+      background-color: var(--secondary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--secondary-hover);
+    }
+
+    .btn-dark {
+      background-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-dark:hover {
+      background-color: var(--primary-light);
+    }
+
+    .btn-outline {
+      background-color: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+
+    .btn-outline:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: #FFFFFF;
+    }
+
+    .btn-danger:hover {
+      opacity: 0.9;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+
+    .btn-icon {
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-card);
+    }
+
+    .btn-icon:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    /* کارت‌های آماری */
+    .stat-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: bold;
+      color: var(--text-main);
+      direction: ltr;
+      text-align: right;
+    }
+
+    .stat-unit {
+      font-size: 0.8rem;
+      font-weight: normal;
+      color: var(--secondary);
+      margin-right: 4px;
+    }
+
+    .stat-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* بنر خوش‌آمدگویی و پیام روزانه */
+    .hero-banner {
+      background: linear-gradient(135deg, var(--primary) 0%, #1d436d 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .date-pill {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 0.82rem;
+    }
+
+    .daily-tip-box {
+      background: rgba(18, 184, 166, 0.18);
+      border-right: 4px solid var(--secondary);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      margin-top: 12px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* بج وضعیت و هشدارها */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: bold;
+    }
+
+    .badge-success { background: var(--success-bg); color: var(--success-text); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning-text); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger-text); }
+    .badge-neutral { background: var(--bg-subtle); color: var(--text-muted); }
+
+    .alert-box {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+
+    .alert-warning {
+      background: var(--warning-bg);
+      color: var(--warning-text);
+      border: 1px solid var(--warning);
+    }
+
+    .alert-danger {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid var(--danger);
+    }
+
+    .alert-info {
+      background: rgba(76, 154, 255, 0.12);
+      color: var(--text-main);
+      border: 1px solid var(--accent);
+    }
+
+    /* فرم‌ها */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      min-height: 44px;
+    }
+
+    .form-control:focus {
+      border-color: var(--secondary);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(18, 184, 166, 0.2);
+    }
+
+    .form-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .form-error {
+      font-size: 0.8rem;
+      color: var(--danger);
+      margin-top: 4px;
+      display: none;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .form-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    /* کارت‌های وسایل برقی */
+    .appliance-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .appliance-color-strip {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 6px;
+    }
+
+    .appliance-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-right: 8px;
+    }
+
+    .appliance-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .appliance-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .appliance-specs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      background-color: var(--bg-subtle);
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      margin: 10px 8px 12px 0;
+    }
+
+    .appliance-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-right: 8px;
+    }
+
+    /* فیلترها و نوار ابزار */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar .form-control {
+      flex: 1;
+      min-width: 160px;
+    }
+
+    /* نمودارها */
+    .chart-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .pie-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+
+    .legend-item.selected {
+      border-color: var(--accent);
+      font-weight: bold;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .bar-chart-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bar-row-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 12px;
+      background-color: var(--bg-subtle);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    /* جداول واکنش‌گرا */
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      background-color: var(--bg-subtle);
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    /* مودال‌ها */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    /* پیام‌های اعلان (Toast) */
+    .toast-container {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+
+    .toast {
+      background-color: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      font-size: 0.88rem;
+      border-right: 4px solid var(--secondary);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .toast.error { border-right-color: var(--danger); }
+    .toast.success { border-right-color: var(--success); }
+    .toast.warning { border-right-color: var(--warning); }
+
+    /* حالت خالی (Empty State) */
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state svg {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 12px;
+      color: var(--secondary);
+      opacity: 0.8;
+    }
+
+    /* تب‌های داخلی */
+    .tab-group {
+      display: inline-flex;
+      background-color: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      min-height: 36px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .tab-btn.active {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-weight: bold;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* استایل اختصاصی چاپ گزارش */
+    @media print {
+      .sidebar, .bottom-nav, .top-header, .no-print, .hero-actions, .toolbar, .btn {
+        display: none !important;
+      }
+      .main-content {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      .card, .stat-card {
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+        break-inside: avoid;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- کانتینر پیام‌های زنده برای دسترسی‌پذیری و اطلاع‌رسانی -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" role="status"></div>
+
+  <div class="app-container">
+    <!-- هدر موبایل و تبلت -->
+    <header class="top-header">
+      <div class="brand-logo">
+        <svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#142B45"/>
+          <path d="M14 31L32 15L50 31V49C50 50.6569 48.6569 52 47 52H17C15.3431 52 14 50.6569 14 49V31Z" stroke="#12B8A6" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M34 23L25 36H32L30 46L39 33H32L34 23Z" fill="#FFFFFF"/>
+          <circle cx="32" cy="34" r="22" stroke="#12B8A6" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6"/>
+        </svg>
+        <span>وات‌وایز</span>
+        <span class="brand-badge">WattWise</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-icon" id="mobileThemeToggle" aria-label="تغییر حالت روشن و تاریک">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- سایدبار دسکتاپ -->
+    <aside class="sidebar" aria-label="منوی اصلی دسکتاپ">
+      <div class="brand-logo">
+        <svg width="38" height="38" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#12B8A6" fill-opacity="0.2"/>
+          <path d="M14 31L32 15L50 31V49C50 50.6569 48.6569 52 47 52H17C15.3431 52 14 50.6569 14 49V31Z" stroke="#12B8A6" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M34 23L25 36H32L30 46L39 33H32L34 23Z" fill="#FFFFFF"/>
+        </svg>
+        <div>
+          <div style="font-size:1.15rem;">وات‌وایز</div>
+          <div style="font-size:0.72rem; opacity:0.75; font-weight:normal;">مدیریت هوشمند برق</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-page="dashboard">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>خانه من</span>
+        </button>
+        <button type="button" class="nav-item" data-page="appliances">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><circle cx="12" cy="16" r="2"/></svg>
+          <span>وسایل خانه</span>
+        </button>
+        <button type="button" class="nav-item" data-page="usage">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>ثبت مصرف برق</span>
+        </button>
+        <button type="button" class="nav-item" data-page="analytics">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>تحلیل مصرف</span>
+        </button>
+        <button type="button" class="nav-item" data-page="advisor">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+          <span>مشاور صرفه‌جویی</span>
+        </button>
+        <button type="button" class="nav-item" data-page="settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>تنظیمات</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="nav-item" id="desktopThemeToggle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span>تغییر پوسته (روشن/تاریک)</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- محتوای اصلی برنامه -->
+    <main class="main-content" id="mainContent">
+
+      <!-- ======================================================================
+           صفحه ۱: داشبورد خانه (خانه من)
+           ====================================================================== -->
+      <section id="page-dashboard" class="page-section active" aria-labelledby="dash-heading">
+        <div class="hero-banner">
+          <div class="hero-top">
+            <div>
+              <h1 id="dash-heading" style="font-size:1.25rem; font-weight:bold;" id="welcomeTitle">سلام! به وات‌وایز خوش آمدید</h1>
+              <p id="welcomeSubtext" style="font-size:0.88rem; opacity:0.9; margin-top:4px;">امروز هم می‌توانیم با انتخاب‌های هوشمندانه، مصرف برق خانه را مدیریت کنیم.</p>
+            </div>
+            <div class="date-pill" id="todayPersianDate">--</div>
+          </div>
+
+          <div class="daily-tip-box" id="dailyTipBox">
+            در حال بارگذاری نکته روزانه صرفه‌جویی...
+          </div>
+
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" onclick="app.openUsageModal()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>ثبت مصرف جدید</span>
+            </button>
+            <button type="button" class="btn" style="background:rgba(255,255,255,0.16); color:#fff;" onclick="app.openApplianceModal()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              <span>افزودن وسیله جدید</span>
+            </button>
+            <button type="button" class="btn" style="background:rgba(255,255,255,0.12); color:#fff;" onclick="app.navigate('analytics')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span>مشاهده تحلیل مصرف</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- هشدارهای هوشمند مصرف -->
+        <div id="dashboardAlerts"></div>
+
+        <!-- کارت‌های آمار کلیدی -->
+        <div class="grid-4" style="margin-bottom:16px;">
+          <div class="stat-card">
+            <div class="stat-label">مصرف تخمینی روزانه (الگو)</div>
+            <div class="stat-value"><span id="dashDailyEst">۰</span><span class="stat-unit">kWh</span></div>
+            <div class="stat-meta" id="dashTodayActualMeta">ثبت واقعی امروز: ۰ kWh</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">مصرف تخمینی هفتگی</div>
+            <div class="stat-value"><span id="dashWeeklyEst">۰</span><span class="stat-unit">kWh</span></div>
+            <div class="stat-meta" id="dashWeekActualMeta">ثبت واقعی این هفته: ۰ kWh</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">مصرف تخمینی ماهانه (۳۰ روز)</div>
+            <div class="stat-value"><span id="dashMonthlyEst">۰</span><span class="stat-unit">kWh</span></div>
+            <div class="stat-meta" id="dashMonthActualMeta">ثبت واقعی این ماه: ۰ kWh</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">هزینه تخمینی ماهانه</div>
+            <div class="stat-value" id="dashEstCost">تعرفه ثبت نشده</div>
+            <div class="stat-meta" id="dashApplianceCount">تعداد وسایل: ۰ دستگاه</div>
+          </div>
+        </div>
+
+        <!-- وضعیت مصرف خانواده و مقایسه واقعی/تخمینی -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span>وضعیت الگوی مصرف خانواده</span>
+              <span id="familyStatusBadge" class="badge badge-neutral">در حال بررسی</span>
+            </div>
+            <p id="familyStatusDesc" style="font-size:0.9rem; color:var(--text-muted); margin-bottom:12px;">
+              اطلاعات کافی برای مقایسه وجود ندارد. می‌توانید در تنظیمات هدف مصرف ماهانه تعیین کنید.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:12px; background:var(--bg-subtle); padding:12px; border-radius:var(--radius-sm); font-size:0.85rem;">
+              <div><strong>سرانه هر عضو خانواده:</strong> <span id="perCapitaMonthly">۰</span> kWh/ماه</div>
+              <div><strong>مصرف واقعی کنتور (آخرین دوره):</strong> <span id="lastMeterDiff">ثبت نشده</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>سه وسیله با بیشترین مصرف ماهانه</span>
+              <button type="button" class="btn btn-outline btn-sm" onclick="app.navigate('appliances')">مدیریت وسایل</button>
+            </div>
+            <div id="top3AppliancesList"></div>
+          </div>
+        </div>
+
+        <!-- نمودار سهم وسایل در داشبورد -->
+        <div class="card">
+          <div class="card-title">
+            <span>سهم وسایل از کل مصرف ماهانه</span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="app.navigate('analytics')">نمودارهای کامل</button>
+          </div>
+          <div id="dashboardPieContainer"></div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           صفحه ۲: مدیریت وسایل برقی (وسایل خانه)
+           ====================================================================== -->
+      <section id="page-appliances" class="page-section" aria-labelledby="app-heading">
+        <div class="page-header">
+          <div>
+            <h1 id="app-heading" class="page-title">وسایل برقی خانه</h1>
+            <p class="page-subtitle">مدیریت توان مصرفی، ساعات کارکرد و سهم هر دستگاه</p>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="app.openApplianceModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>افزودن وسیله جدید</span>
+          </button>
+        </div>
+
+        <!-- نوار جست‌وجو، فیلتر و مرتب‌سازی -->
+        <div class="card" style="padding:14px;">
+          <div class="toolbar" style="margin-bottom:0;">
+            <input type="search" id="appSearchInput" class="form-control" placeholder="جست‌وجوی نام یا دسته‌بندی وسیله..." aria-label="جست‌وجوی وسیله">
+            <select id="appCategoryFilter" class="form-control" aria-label="فیلتر دسته‌بندی">
+              <option value="all">همه دسته‌بندی‌ها</option>
+              <option value="سرمایش و گرمایش">سرمایش و گرمایش</option>
+              <option value="آشپزخانه">آشپزخانه</option>
+              <option value="سرگرمی و الکترونیک">سرگرمی و الکترونیک</option>
+              <option value="روشنایی">روشنایی</option>
+              <option value="سایر وسایل">سایر وسایل</option>
+            </select>
+            <select id="appUsageStatusFilter" class="form-control" aria-label="فیلتر وضعیت مصرف">
+              <option value="all">همه وضعیت‌ها</option>
+              <option value="high">وسایل پرمصرف (بالای ۲۰٪ سهم)</option>
+              <option value="low">وسایل کم‌مصرف (زیر ۵٪ سهم)</option>
+              <option value="hasLogs">دارای سابقه ثبت مصرف</option>
+              <option value="noLogs">فاقد سابقه ثبت مصرف</option>
+            </select>
+            <select id="appSortSelect" class="form-control" aria-label="مرتب‌سازی وسایل">
+              <option value="newest">جدیدترین</option>
+              <option value="oldest">قدیمی‌ترین</option>
+              <option value="consumption_desc">بیشترین مصرف</option>
+              <option value="consumption_asc">کمترین مصرف</option>
+              <option value="watt_desc">بیشترین توان (وات)</option>
+              <option value="hours_desc">بیشترین ساعات استفاده</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="appliancesGrid" class="grid-3"></div>
+      </section>
+
+      <!-- ======================================================================
+           صفحه ۳: ثبت مصرف برق و قرائت کنتور
+           ====================================================================== -->
+      <section id="page-usage" class="page-section" aria-labelledby="usage-heading">
+        <div class="page-header">
+          <div>
+            <h1 id="usage-heading" class="page-title">ثبت مصرف برق و کنتور</h1>
+            <p class="page-subtitle">ثبت دقیق ساعات استفاده روزانه از وسایل و قرائت دوره کنتور</p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn btn-primary" onclick="app.openUsageModal()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>ثبت مصرف وسیله</span>
+            </button>
+            <button type="button" class="btn btn-dark" onclick="app.openMeterModal()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              <span>ثبت عدد کنتور</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- بخش قرائت کنتور (مصرف واقعی) -->
+        <div class="card">
+          <div class="card-title">
+            <span>قرائت‌های کنتور (مصرف واقعی دوره)</span>
+            <span class="badge badge-neutral">جدا از محاسبات تخمینی</span>
+          </div>
+          <div id="meterReadingsContainer"></div>
+        </div>
+
+        <!-- فیلتر تاریخچه مصرف وسایل -->
+        <div class="card">
+          <div class="card-title">
+            <span>تاریخچه مصرف ثبت‌شده وسایل</span>
+          </div>
+          <div class="toolbar">
+            <select id="logApplianceFilter" class="form-control" aria-label="فیلتر بر اساس وسیله">
+              <option value="all">همه وسایل</option>
+            </select>
+            <input type="date" id="logDateFromFilter" class="form-control" aria-label="از تاریخ">
+            <input type="date" id="logDateToFilter" class="form-control" aria-label="تا تاریخ">
+            <button type="button" class="btn btn-outline" onclick="app.resetLogFilters()">پاک‌کردن فیلتر</button>
+          </div>
+          <div id="usageLogsContainer"></div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           صفحه ۴: تحلیل و نمودارها
+           ====================================================================== -->
+      <section id="page-analytics" class="page-section" aria-labelledby="analytics-heading">
+        <div class="page-header">
+          <div>
+            <h1 id="analytics-heading" class="page-title">تحلیل مصرف و نمودارها</h1>
+            <p class="page-subtitle">بررسی روند مصرف و مقایسه سهم هر دستگاه بر اساس داده‌های واقعی</p>
+          </div>
+          <div class="tab-group" role="tablist" aria-label="بازه زمانی نمودار">
+            <button type="button" class="tab-btn active" data-period="daily">روزانه</button>
+            <button type="button" class="tab-btn" data-period="weekly">هفتگی</button>
+            <button type="button" class="tab-btn" data-period="monthly">ماهانه</button>
+            <button type="button" class="tab-btn" data-period="yearly">سالانه</button>
+          </div>
+        </div>
+
+        <!-- کارت‌های آماری تحلیل -->
+        <div class="grid-4" style="margin-bottom:16px;">
+          <div class="stat-card">
+            <div class="stat-label" id="anaTotalLabel">مجموع مصرف دوره</div>
+            <div class="stat-value"><span id="anaTotalKwh">۰</span><span class="stat-unit">kWh</span></div>
+            <div class="stat-meta" id="anaPeriodNote">بر اساس الگوی وسایل</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">میانگین مصرف روزانه</div>
+            <div class="stat-value"><span id="anaAvgDaily">۰</span><span class="stat-unit">kWh</span></div>
+            <div class="stat-meta" id="anaAvgMonthly">میانگین ماهانه: ۰ kWh</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">بیشترین مصرف‌کننده</div>
+            <div class="stat-value" style="font-size:1.1rem;" id="anaTopApp">--</div>
+            <div class="stat-meta" id="anaTopAppShare">سهم: ۰٪</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">اختلاف تخمینی و واقعی</div>
+            <div class="stat-value" style="font-size:1.1rem;" id="anaDiffMeter">داده کنتور ناقص</div>
+            <div class="stat-meta" id="anaForecast">پیش‌بینی ماه جاری: --</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- نمودار دایره‌ای سهم وسایل -->
+          <div class="card">
+            <div class="card-title">
+              <span>نمودار دایره‌ای سهم وسایل از مصرف کل</span>
+            </div>
+            <div id="analyticsPieContainer"></div>
+          </div>
+
+          <!-- نمودار میله‌ای مقایسه مصرف وسایل -->
+          <div class="card">
+            <div class="card-title">
+              <span>مقایسه مصرف وسایل (<span id="barPeriodTitle">ماهانه</span>)</span>
+            </div>
+            <div id="analyticsBarContainer"></div>
+          </div>
+        </div>
+
+        <!-- نمودار روند زمانی واقعی و مقایسه با تخمینی -->
+        <div class="card">
+          <div class="card-title">
+            <span>روند مصرف ثبت‌شده در تقویم (<span id="trendPeriodTitle">روزانه</span>) و مقایسه با کنتور</span>
+          </div>
+          <div id="analyticsTrendContainer"></div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           صفحه ۵: مشاور صرفه‌جویی (تحلیل هوشمند و پیشنهادها)
+           ====================================================================== -->
+      <section id="page-advisor" class="page-section" aria-labelledby="advisor-heading">
+        <div class="page-header">
+          <div>
+            <h1 id="advisor-heading" class="page-title">مشاور هوشمند صرفه‌جویی</h1>
+            <p class="page-subtitle">تحلیل اختصاصی بر اساس وسایل ثبت‌شده و الگوی مصرف خانه شما</p>
+          </div>
+        </div>
+
+        <div id="advisorContent"></div>
+      </section>
+
+      <!-- ======================================================================
+           صفحه ۶: تنظیمات و گزارش‌ها
+           ====================================================================== -->
+      <section id="page-settings" class="page-section" aria-labelledby="settings-heading">
+        <div class="page-header">
+          <div>
+            <h1 id="settings-heading" class="page-title">تنظیمات و گزارش‌گیری</h1>
+            <p class="page-subtitle">مدیریت مشخصات خانوار، تعرفه برق، پشتیبان‌گیری و خروجی گزارش‌ها</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- فرم تنظیمات خانوار و تعرفه -->
+          <div class="card">
+            <div class="card-title"><span>مشخصات خانوار و معیارهای مصرف</span></div>
+            <form id="settingsForm" novalidate>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="setFamilyName">نام خانه یا خانواده (اختیاری)</label>
+                  <input type="text" id="setFamilyName" class="form-control" maxlength="50" placeholder="مثلاً: خانه خانواده رضایی">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="setMembers">تعداد اعضای خانواده (اجباری: ۱ تا ۳۰)</label>
+                  <input type="number" id="setMembers" class="form-control" min="1" max="30" required>
+                  <div class="form-error" id="errSetMembers">تعداد اعضا باید عددی صحیح بین ۱ تا ۳۰ باشد.</div>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="setCity">شهر محل سکونت (اختیاری)</label>
+                  <input type="text" id="setCity" class="form-control" maxlength="40" placeholder="مثلاً: تهران / شیراز / اهواز">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="setHomeType">نوع خانه (اختیاری)</label>
+                  <select id="setHomeType" class="form-control">
+                    <option value="">انتخاب نشده</option>
+                    <option value="آپارتمان">آپارتمان</option>
+                    <option value="ویلایی">خانه ویلایی</option>
+                    <option value="سایر">سایر</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="setTariff">تعرفه هر kWh (تومان - اختیاری)</label>
+                  <input type="number" id="setTariff" class="form-control" min="0" step="10" placeholder="مثلاً: 1500">
+                  <div class="form-hint">برای محاسبه هزینه تخمینی قبض وارد کنید.</div>
+                  <div class="form-error" id="errSetTariff">تعرفه نمی‌تواند منفی باشد.</div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="setMonthlyGoal">هدف مصرف ماهانه (kWh - اختیاری)</label>
+                  <input type="number" id="setMonthlyGoal" class="form-control" min="1" step="1" placeholder="مثلاً: 300">
+                  <div class="form-hint">معیار سنجش وضعیت کم‌مصرف یا پرمصرف بودن خانواده.</div>
+                  <div class="form-error" id="errSetGoal">هدف مصرف باید بزرگ‌تر از صفر باشد.</div>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;">ذخیره تنظیمات خانوار</button>
+            </form>
+          </div>
+
+          <!-- بخش گزارش‌گیری، پشتیبان‌گیری و مدیریت داده‌ها -->
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-title"><span>گزارش‌ها و خروجی‌های استاندارد</span></div>
+              <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
+                دریافت گزارش کامل وسایل و سوابق مصرف با پشتیبانی کامل از زبان فارسی و اکسل.
+              </p>
+              <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <button type="button" class="btn btn-dark" onclick="app.exportCSV()">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>خروجی اکسل (CSV)</span>
+                </button>
+                <button type="button" class="btn btn-outline" onclick="app.printReport()">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                  <span>چاپ گزارش / ذخیره PDF</span>
+                </button>
+                <button type="button" class="btn btn-outline" onclick="app.shareSummary()">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                  <span>اشتراک‌گذاری خلاصه گزارش</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-title"><span>پشتیبان‌گیری، بازیابی و داده آزمایشی</span></div>
+              <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <button type="button" class="btn btn-outline" onclick="app.exportJSON()">دانلود فایل پشتیبان (JSON)</button>
+                <label class="btn btn-outline" style="cursor:pointer;">
+                  <span>بازیابی از فایل پشتیبان</span>
+                  <input type="file" id="restoreJsonInput" accept=".json" style="display:none;">
+                </label>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:10px; padding-top:12px; border-top:1px solid var(--border-color);">
+                <button type="button" class="btn btn-outline btn-sm" onclick="app.loadSampleDataPrompt()">بارگذاری داده نمونه آزمایشی</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="app.resetAllDataPrompt()">بازنشانی و حذف تمام اطلاعات</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- نوار ناوبری پایین موبایل -->
+    <nav class="bottom-nav" aria-label="منوی اصلی موبایل">
+      <button type="button" class="nav-item active" data-page="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>خانه من</span>
+      </button>
+      <button type="button" class="nav-item" data-page="appliances">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><circle cx="12" cy="16" r="2"/></svg>
+        <span>وسایل</span>
+      </button>
+      <button type="button" class="nav-item" data-page="usage">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>ثبت مصرف</span>
+      </button>
+      <button type="button" class="nav-item" data-page="analytics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>تحلیل</span>
+      </button>
+      <button type="button" class="nav-item" data-page="advisor">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 18h6"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+        <span>مشاور</span>
+      </button>
+      <button type="button" class="nav-item" data-page="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>تنظیمات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==========================================================================
+       مودال‌ها (راه‌اندازی اولیه، افزودن/ویرایش وسیله، ثبت مصرف، کنتور، تأییدیه)
+       ========================================================================== -->
+
+  <!-- ۱. مودال راه‌اندازی اولیه (Onboarding) -->
+  <div id="onboardingModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="onbTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="onbTitle" style="font-size:1.15rem; font-weight:bold;">خوش آمدید به وات‌وایز (WattWise)</h2>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
+        برای محاسبه دقیق سرانه مصرف و شخصی‌سازی تحلیل‌ها، اطلاعات اولیه خانوار را وارد کنید. تمام داده‌ها فقط در دستگاه شما ذخیره می‌شوند.
+      </p>
+      <form id="onboardingForm" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="onbFamilyName">نام خانه یا خانواده (اختیاری)</label>
+            <input type="text" id="onbFamilyName" class="form-control" maxlength="50" placeholder="مثلاً: خانه ما">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="onbMembers">تعداد اعضای خانواده (اجباری)</label>
+            <input type="number" id="onbMembers" class="form-control" value="3" min="1" max="30" required>
+            <div class="form-error" id="errOnbMembers">تعداد اعضا باید بین ۱ تا ۳۰ نفر باشد.</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="onbCity">شهر محل سکونت (اختیاری)</label>
+            <input type="text" id="onbCity" class="form-control" maxlength="40" placeholder="مثلاً: اصفهان">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="onbHomeType">نوع خانه (اختیاری)</label>
+            <select id="onbHomeType" class="form-control">
+              <option value="">انتخاب نشده</option>
+              <option value="آپارتمان">آپارتمان</option>
+              <option value="ویلایی">خانه ویلایی</option>
+              <option value="سایر">سایر</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="onbTariff">تعرفه هر kWh (تومان - اختیاری)</label>
+            <input type="number" id="onbTariff" class="form-control" min="0" placeholder="تعیین‌نشده">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="onbGoal">هدف مصرف ماهانه (kWh - اختیاری)</label>
+            <input type="number" id="onbGoal" class="form-control" min="1" placeholder="تعیین‌نشده">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="onbInitialMeter">عدد اولیه کنتور برق (kWh - اختیاری)</label>
+          <input type="number" id="onbInitialMeter" class="form-control" min="0" step="0.1" placeholder="مثلاً: 14520">
+        </div>
+        <div class="modal-footer" style="justify-content:space-between; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" id="onbWithSampleBtn">شروع با داده نمونه آزمایشی</button>
+          <button type="submit" class="btn btn-primary">شروع استفاده از برنامه</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ۲. مودال افزودن / ویرایش وسیله برقی -->
+  <div id="applianceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="appModalTitle" style="font-size:1.1rem; font-weight:bold;">افزودن وسیله برقی</h2>
+        <button type="button" class="btn-icon" onclick="app.closeModal('applianceModal')" aria-label="بستن پنجره">✕</button>
+      </div>
+      <form id="applianceForm" novalidate>
+        <input type="hidden" id="appEditId">
+
+        <div class="form-group">
+          <label class="form-label" for="appPresetSelect">انتخاب سریع از فهرست نمونه (اختیاری - قابل ویرایش)</label>
+          <select id="appPresetSelect" class="form-control">
+            <option value="">-- انتخاب الگوی آماده یا ورود دستی --</option>
+          </select>
+          <div class="form-hint">توان‌های پیشنهادی صرفاً نمونه هستند؛ لطفاً توان واقعی را از برچسب دستگاه وارد کنید.</div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="appName">نام وسیله (اجباری)</label>
+            <input type="text" id="appName" class="form-control" maxlength="50" required placeholder="مثلاً: یخچال فریزر آشپزخانه">
+            <div class="form-error" id="errAppName">نام وسیله را وارد کنید.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="appCategory">دسته‌بندی (اجباری)</label>
+            <select id="appCategory" class="form-control" required>
+              <option value="سرمایش و گرمایش">سرمایش و گرمایش</option>
+              <option value="آشپزخانه">آشپزخانه</option>
+              <option value="سرگرمی و الکترونیک">سرگرمی و الکترونیک</option>
+              <option value="روشنایی">روشنایی</option>
+              <option value="سایر وسایل">سایر وسایل</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="appWatts">توان مصرفی بر حسب وات (W)</label>
+            <input type="number" id="appWatts" class="form-control" min="1" max="50000" step="1" required placeholder="مثلاً: 150">
+            <div class="form-error" id="errAppWatts">توان باید بین ۱ تا ۵۰۰۰۰ وات باشد.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="appCount">تعداد دستگاه مشابه</label>
+            <input type="number" id="appCount" class="form-control" value="1" min="1" max="100" required>
+            <div class="form-error" id="errAppCount">تعداد باید حداقل ۱ باشد.</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="appHoursPerDay">ساعات استفاده در روز (۰ تا ۲۴)</label>
+            <input type="number" id="appHoursPerDay" class="form-control" min="0" max="24" step="0.1" required placeholder="مثلاً: 8">
+            <div class="form-error" id="errAppHours">ساعت استفاده روزانه باید بین ۰ تا ۲۴ باشد.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="appDaysPerWeek">تعداد روز استفاده در هفته (۱ تا ۷)</label>
+            <input type="number" id="appDaysPerWeek" class="form-control" value="7" min="1" max="7" required>
+            <div class="form-error" id="errAppDays">تعداد روز هفته باید بین ۱ تا ۷ باشد.</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="appStandby">وضعیت حالت آماده‌به‌کار (Standby)</label>
+            <select id="appStandby" class="form-control">
+              <option value="unknown">نامشخص</option>
+              <option value="no">کاملاً از برق جدا/خاموش می‌شود</option>
+              <option value="yes">در حالت آماده‌به‌کار باقی می‌ماند</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="appColor">رنگ اختصاصی در نمودارها</label>
+            <input type="color" id="appColor" class="form-control" style="padding:4px; height:44px;">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="appNotes">توضیحات اختیاری (محل قرارگیری یا برچسب انرژی)</label>
+          <input type="text" id="appNotes" class="form-control" maxlength="120" placeholder="مثلاً: برچسب انرژی A+">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="app.closeModal('applianceModal')">انصراف</button>
+          <button type="submit" class="btn btn-primary">ذخیره وسیله</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ۳. مودال ثبت / ویرایش مصرف واقعی وسیله -->
+  <div id="usageModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="usageModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="usageModalTitle" style="font-size:1.1rem; font-weight:bold;">ثبت مصرف واقعی وسیله</h2>
+        <button type="button" class="btn-icon" onclick="app.closeModal('usageModal')" aria-label="بستن پنجره">✕</button>
+      </div>
+      <form id="usageForm" novalidate>
+        <input type="hidden" id="usageEditId">
+
+        <div class="form-group">
+          <label class="form-label" for="usageApplianceId">انتخاب وسیله برقی (اجباری)</label>
+          <select id="usageApplianceId" class="form-control" required></select>
+          <div class="form-error" id="errUsageApp">لطفاً ابتدا یک وسیله برقی انتخاب کنید.</div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="usageDate">تاریخ استفاده (میلادی برای دقت تقویم)</label>
+            <input type="date" id="usageDate" class="form-control" required>
+            <div class="form-hint" id="usageJalaliPreview">تاریخ شمسی: --</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="usageStartTime">ساعت شروع استفاده (اختیاری)</label>
+            <input type="time" id="usageStartTime" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="usageHours">مدت زمان: ساعت</label>
+            <input type="number" id="usageHours" class="form-control" value="1" min="0" max="24" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="usageMinutes">مدت زمان: دقیقه</label>
+            <input type="number" id="usageMinutes" class="form-control" value="0" min="0" max="59" required>
+          </div>
+        </div>
+        <div class="form-error" id="errUsageDuration" style="margin-bottom:10px;">مدت زمان استفاده باید بیشتر از ۰ دقیقه و حداکثر ۲۴ ساعت باشد.</div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="usageActiveCount">تعداد دستگاه‌های فعال</label>
+            <input type="number" id="usageActiveCount" class="form-control" value="1" min="1" max="100" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="usageTimes">تعداد دفعات استفاده در آن روز</label>
+            <input type="number" id="usageTimes" class="form-control" value="1" min="1" max="50" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="usageNotes">توضیحات اختیاری</label>
+          <input type="text" id="usageNotes" class="form-control" maxlength="100" placeholder="مثلاً: شست‌وشو با آب گرم">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="app.closeModal('usageModal')">انصراف</button>
+          <button type="submit" class="btn btn-primary">ثبت مصرف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ۴. مودال ثبت عدد کنتور -->
+  <div id="meterModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="meterModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="meterModalTitle" style="font-size:1.1rem; font-weight:bold;">ثبت قرائت کنتور برق</h2>
+        <button type="button" class="btn-icon" onclick="app.closeModal('meterModal')" aria-label="بستن پنجره">✕</button>
+      </div>
+      <form id="meterForm" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="meterDate">تاریخ قرائت کنتور</label>
+          <input type="date" id="meterDate" class="form-control" required>
+          <div class="form-hint" id="meterJalaliPreview">تاریخ شمسی: --</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="meterReadingValue">عدد فعلی کنتور (kWh)</label>
+          <input type="number" id="meterReadingValue" class="form-control" min="0" step="0.1" required placeholder="مثلاً: 14850">
+          <div class="form-hint" id="lastMeterHint">آخرین عدد ثبت‌شده: ندارد</div>
+          <div class="form-error" id="errMeterValue">عدد کنتور جدید نمی‌تواند از قرائت قبلی کمتر باشد.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="meterNotes">یادداشت (اختیاری)</label>
+          <input type="text" id="meterNotes" class="form-control" maxlength="80" placeholder="مثلاً: قرائت پایان ماه">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="app.closeModal('meterModal')">انصراف</button>
+          <button type="submit" class="btn btn-primary">ثبت عدد کنتور</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ۵. مودال تأییدیه عمومی (حذف، بازنشانی، هشدار وابستگی) -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <h2 id="confirmTitle" style="font-size:1.1rem; font-weight:bold; color:var(--danger);">تأیید عملیات</h2>
+      </div>
+      <p id="confirmMessage" style="font-size:0.92rem; line-height:1.7;"></p>
+      <div id="confirmExtraStep" style="display:none; margin-top:12px;">
+        <label class="form-label" for="confirmKeywordInput">برای تأیید نهایی، عبارت «حذف کامل» را تایپ کنید:</label>
+        <input type="text" id="confirmKeywordInput" class="form-control" placeholder="حذف کامل">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="app.closeModal('confirmModal')">انصراف</button>
+        <button type="button" class="btn btn-danger" id="confirmActionBtn">تأیید و ادامه</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    /* ==========================================================================
+       بخش ۱: توابع کمکی تاریخ شمسی، اعداد فارسی و نرمال‌سازی متن
+       ========================================================================== */
+    const Utils = {
+      toPersianDigits(val) {
+        if (val === null || val === undefined) return '';
+        const persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+        return String(val).replace(/\d/g, d => persianDigits[Number(d)]);
+      },
+
+      formatNumber(num, decimals = 2) {
+        if (isNaN(num) || num === null) return '۰';
+        const fixed = Number(num).toFixed(decimals).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+        const parts = fixed.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '،');
+        return this.toPersianDigits(parts.join('.'));
+      },
+
+      normalizePersianText(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/ي/g, 'ی')
+          .replace(/ك/g, 'ک')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase();
+      },
+
+      getTodayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      },
+
+      toJalaliString(isoDateStr) {
+        if (!isoDateStr) return '--';
+        try {
+          const parts = isoDateStr.split('-');
+          const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+          }).format(d);
+        } catch (e) {
+          return isoDateStr;
+        }
+      },
+
+      getTodayFullJalali() {
+        try {
+          return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+          }).format(new Date());
+        } catch (e) {
+          return 'امروز';
+        }
+      },
+
+      generateId(prefix = 'id') {
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+      },
+
+      // تولید رنگ متمایز بر اساس نام وسیله یا رنگ‌های استاندارد مشخص‌شده در مستندات
+      getApplianceDefaultColor(name, category, existingColors = []) {
+        const norm = this.normalizePersianText(name);
+        if (norm.includes('یخچال') || norm.includes('فریزر')) return '#2563EB'; // آبی
+        if (norm.includes('کولر') || category === 'سرمایش و گرمایش') return '#12B8A6'; // فیروزه‌ای
+        if (norm.includes('لامپ') || norm.includes('چراغ') || category === 'روشنایی') return '#EAB308'; // زرد
+        if (norm.includes('تلویزیون')) return '#8B5CF6'; // بنفش
+        if (norm.includes('لباسشویی')) return '#F97316'; // نارنجی
+        if (norm.includes('کامپیوتر') || norm.includes('لپ تاپ') || norm.includes('لپ‌تاپ')) return '#22A06B'; // سبز
+
+        const palette = [
+          '#0EA5E9', '#EC4899', '#14B8A6', '#F59E0B', '#6366F1',
+          '#10B981', '#E11D48', '#84CC16', '#06B6D4', '#D946EF', '#64748B'
+        ];
+        for (const c of palette) {
+          if (!existingColors.includes(c)) return c;
+        }
+        return '#64748B'; // خاکستری برای سایر وسایل
+      }
+    };
+
+    /* ==========================================================================
+       بخش ۲: داده‌های مرجع (فهرست نمونه وسایل و پیام‌های روزانه)
+       ========================================================================== */
+    const ReferenceData = {
+      dailyTips: [
+        'تنظیم دمای یخچال روی ۴ درجه سانتی‌گراد و فریزر روی منفی ۱۸ درجه، مصرف برق را تا ۱۵٪ کاهش می‌دهد.',
+        'در ساعات اوج مصرف (۱۲ تا ۱۷ و ۱۹ تا ۲۳)، از وسایل پرمصرف مثل اتو و ماشین لباسشویی کمتر استفاده کنید.',
+        'لوازم صوتی و تصویری در حالت آماده‌به‌کار (Standby) تا ۱۰٪ برق مصرف می‌کنند؛ دوشاخه آن‌ها را بکشید.',
+        'جایگزینی یک لامپ رشته‌ای ۱۰۰ واتی با لامپ LED ۱۲ واتی، سالانه بیش از ۱۲۰ کیلووات‌ساعت صرفه‌جویی دارد.',
+        'سرویس دوره‌ای و شست‌وشوی فیلتر کولر گازی و آبی، راندمان سرمایش را افزایش و مصرف برق را کم می‌کند.',
+        'هنگام استفاده از ماشین لباسشویی، از ظرفیت کامل دستگاه و برنامه شست‌وشو با آب سرد استفاده کنید.',
+        'بستن پرده‌ها در روزهای گرم تابستان مانع ورود گرمای خورشید و کارکرد مداوم کولر می‌شود.',
+        'از قرار دادن غذای داغ داخل یخچال خودداری کنید؛ اجازه دهید غذا ابتدا به دمای محیط برسد.'
+      ],
+
+      presets: [
+        { category: 'سرمایش و گرمایش', name: 'کولر آبی', watts: 450, hours: 8 },
+        { category: 'سرمایش و گرمایش', name: 'کولر گازی (اسپلیت)', watts: 2200, hours: 6 },
+        { category: 'سرمایش و گرمایش', name: 'پنکه', watts: 60, hours: 6 },
+        { category: 'سرمایش و گرمایش', name: 'بخاری برقی', watts: 2000, hours: 4 },
+        { category: 'سرمایش و گرمایش', name: 'شوفاژ برقی', watts: 1800, hours: 5 },
+        { category: 'آشپزخانه', name: 'یخچال', watts: 150, hours: 10 },
+        { category: 'آشپزخانه', name: 'فریزر', watts: 180, hours: 10 },
+        { category: 'آشپزخانه', name: 'ماشین لباسشویی', watts: 2000, hours: 1 },
+        { category: 'آشپزخانه', name: 'ماشین ظرف‌شویی', watts: 1800, hours: 1 },
+        { category: 'آشپزخانه', name: 'مایکروویو', watts: 1200, hours: 0.3 },
+        { category: 'آشپزخانه', name: 'چای‌ساز', watts: 1800, hours: 0.5 },
+        { category: 'آشپزخانه', name: 'کتری برقی', watts: 2000, hours: 0.3 },
+        { category: 'آشپزخانه', name: 'اجاق برقی', watts: 1500, hours: 1 },
+        { category: 'سرگرمی و الکترونیک', name: 'تلویزیون', watts: 120, hours: 5 },
+        { category: 'سرگرمی و الکترونیک', name: 'کامپیوتر رومیزی', watts: 250, hours: 4 },
+        { category: 'سرگرمی و الکترونیک', name: 'لپ‌تاپ', watts: 65, hours: 5 },
+        { category: 'سرگرمی و الکترونیک', name: 'کنسول بازی', watts: 160, hours: 2 },
+        { category: 'سرگرمی و الکترونیک', name: 'مودم اینترنت', watts: 15, hours: 24 },
+        { category: 'سرگرمی و الکترونیک', name: 'شارژر موبایل', watts: 20, hours: 3 },
+        { category: 'روشنایی', name: 'لامپ LED', watts: 12, hours: 6 },
+        { category: 'روشنایی', name: 'لامپ معمولی', watts: 60, hours: 5 },
+        { category: 'روشنایی', name: 'چراغ مطالعه', watts: 15, hours: 2 },
+        { category: 'سایر وسایل', name: 'اتو', watts: 2000, hours: 0.5 },
+        { category: 'سایر وسایل', name: 'جاروبرقی', watts: 1800, hours: 0.5 },
+        { category: 'سایر وسایل', name: 'سشوار', watts: 1600, hours: 0.2 },
+        { category: 'سایر وسایل', name: 'پمپ آب خانگی', watts: 750, hours: 1.5 }
+      ]
+    };
+
+    /* ==========================================================================
+       بخش ۳: لایه ذخیره‌سازی IndexedDB (نسخه‌بندی‌شده با مدیریت خطا)
+       ========================================================================== */
+    const StorageDB = {
+      dbName: 'WattWiseDB_v1',
+      dbVersion: 1,
+      db: null,
+
+      async init() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error('مرورگر شما از IndexedDB پشتیبانی نمی‌کند.'));
+            return;
+          }
+          const request = indexedDB.open(this.dbName, this.dbVersion);
+
+          request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains('settings')) {
+              db.createObjectStore('settings', { keyPath: 'id' });
+            }
+            if (!db.objectStoreNames.contains('appliances')) {
+              db.createObjectStore('appliances', { keyPath: 'id' });
+            }
+            if (!db.objectStoreNames.contains('usageLogs')) {
+              const logStore = db.createObjectStore('usageLogs', { keyPath: 'id' });
+              logStore.createIndex('applianceId', 'applianceId', { unique: false });
+              logStore.createIndex('date', 'date', { unique: false });
+            }
+            if (!db.objectStoreNames.contains('meterReadings')) {
+              db.createObjectStore('meterReadings', { keyPath: 'id' });
+            }
+          };
+
+          request.onsuccess = (event) => {
+            this.db = event.target.result;
+            resolve(this.db);
+          };
+
+          request.onerror = (event) => {
+            reject(event.target.error || new Error('خطا در باز کردن پایگاه داده محلی'));
+          };
+        });
+      },
+
+      async getAll(storeName) {
+        return new Promise((resolve, reject) => {
+          try {
+            const tx = this.db.transaction(storeName, 'readonly');
+            const store = tx.objectStore(storeName);
+            const req = store.getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          } catch (e) {
+            reject(e);
+          }
+        });
+      },
+
+      async getById(storeName, id) {
+        return new Promise((resolve, reject) => {
+          try {
+            const tx = this.db.transaction(storeName, 'readonly');
+            const store = tx.objectStore(storeName);
+            const req = store.get(id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          } catch (e) {
+            reject(e);
+          }
+        });
+      },
+
+      async put(storeName, item) {
+        return new Promise((resolve, reject) => {
+          try {
+            const tx = this.db.transaction(storeName, 'readwrite');
+            const store = tx.objectStore(storeName);
+            const req = store.put(item);
+            req.onsuccess = () => resolve(item);
+            req.onerror = () => reject(req.error);
+          } catch (e) {
+            reject(e);
+          }
+        });
+      },
+
+      async delete(storeName, id) {
+        return new Promise((resolve, reject) => {
+          try {
+            const tx = this.db.transaction(storeName, 'readwrite');
+            const store = tx.objectStore(storeName);
+            const req = store.delete(id);
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => reject(req.error);
+          } catch (e) {
+            reject(e);
+          }
+        });
+      },
+
+      async clearStore(storeName) {
+        return new Promise((resolve, reject) => {
+          try {
+            const tx = this.db.transaction(storeName, 'readwrite');
+            const store = tx.objectStore(storeName);
+            const req = store.clear();
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => reject(req.error);
+          } catch (e) {
+            reject(e);
+          }
+        });
+      }
+    };
+
+    /* ==========================================================================
+       بخش ۴: موتور محاسبات انرژی وات‌وایز (WattWise Calculation Engine)
+       ========================================================================== */
+    const EnergyEngine = {
+      // محاسبه مصرف روزانه، هفتگی، ماهانه و سالانه یک وسیله بر اساس الگوی تعریف‌شده
+      calcAppliancePattern(appItem) {
+        const watts = Number(appItem.watts) || 0;
+        const count = Number(appItem.count) || 1;
+        const hoursPerDay = Number(appItem.hoursPerDay) || 0;
+        const daysPerWeek = Number(appItem.daysPerWeek) || 7;
+
+        // مصرف در روزهای فعال (kWh)
+        const activeDayKwh = (watts * count * hoursPerDay) / 1000;
+        // میانگین روزانه در طول هفته
+        const dailyAvgKwh = activeDayKwh * (daysPerWeek / 7);
+        const weeklyKwh = activeDayKwh * daysPerWeek;
+        const monthlyKwh = dailyAvgKwh * 30;
+        const yearlyKwh = dailyAvgKwh * 365;
+
+        return {
+          activeDayKwh,
+          dailyAvgKwh,
+          weeklyKwh,
+          monthlyKwh,
+          yearlyKwh
+        };
+      },
+
+      // محاسبه انرژی مصرف‌شده یک رکورد ثبت مصرف واقعی
+      calcUsageLogKwh(log, appliance) {
+        if (!appliance) return 0;
+        const watts = Number(appliance.watts) || 0;
+        const durationHours = (Number(log.hours) || 0) + ((Number(log.minutes) || 0) / 60);
+        const activeCount = Number(log.activeCount) || 1;
+        const times = Number(log.times) || 1;
+        return (watts * activeCount * durationHours * times) / 1000;
+      },
+
+      // تجمیع کل داده‌های خانه
+      computeHouseAnalytics(appliances, usageLogs, meterReadings, settings) {
+        let totalDailyEst = 0;
+        let totalWeeklyEst = 0;
+        let totalMonthlyEst = 0;
+        let totalYearlyEst = 0;
+
+        const applianceStats = appliances.map(item => {
+          const pattern = this.calcAppliancePattern(item);
+          totalDailyEst += pattern.dailyAvgKwh;
+          totalWeeklyEst += pattern.weeklyKwh;
+          totalMonthlyEst += pattern.monthlyKwh;
+          totalYearlyEst += pattern.yearlyKwh;
+
+          // جمع مصرف ثبت‌شده واقعی این وسیله
+          const appLogs = usageLogs.filter(l => l.applianceId === item.id);
+          const loggedKwh = appLogs.reduce((sum, l) => sum + this.calcUsageLogKwh(l, item), 0);
+
+          return {
+            ...item,
+            ...pattern,
+            loggedKwh,
+            logCount: appLogs.length,
+            sharePercent: 0
+          };
+        });
+
+        // محاسبه درصد سهم هر وسیله از مصرف ماهانه
+        applianceStats.forEach(stat => {
+          stat.sharePercent = totalMonthlyEst > 0 ? (stat.monthlyKwh / totalMonthlyEst) * 100 : 0;
+        });
+
+        // مرتب‌سازی بر اساس بیشترین مصرف ماهانه
+        const sortedByConsumption = [...applianceStats].sort((a, b) => b.monthlyKwh - a.monthlyKwh);
+
+        // محاسبه مصرف واقعی ثبت‌شده در بازه‌های تقویمی
+        const todayStr = Utils.getTodayISO();
+        const now = new Date();
+        const currentMonthPrefix = todayStr.slice(0, 7); // YYYY-MM
+        const currentYearPrefix = todayStr.slice(0, 4); // YYYY
+
+        const sevenDaysAgo = new Date(now);
+        sevenDaysAgo.setDate(now.getDate() - 6);
+        const sevenDaysAgoStr = sevenDaysAgo.toISOString().slice(0, 10);
+
+        let actualTodayKwh = 0;
+        let actualWeekKwh = 0;
+        let actualMonthKwh = 0;
+        let actualYearKwh = 0;
+
+        usageLogs.forEach(log => {
+          const appObj = appliances.find(a => a.id === log.applianceId);
+          const kwh = this.calcUsageLogKwh(log, appObj);
+          if (log.date === todayStr) actualTodayKwh += kwh;
+          if (log.date >= sevenDaysAgoStr && log.date <= todayStr) actualWeekKwh += kwh;
+          if (log.date.startsWith(currentMonthPrefix)) actualMonthKwh += kwh;
+          if (log.date.startsWith(currentYearPrefix)) actualYearKwh += kwh;
+        });
+
+        // پیش‌بینی پایان ماه جاری بر اساس روزهای سپری‌شده
+        const dayOfMonth = now.getDate();
+        const forecastMonthFromLogs = (dayOfMonth > 0 && actualMonthKwh > 0)
+          ? (actualMonthKwh / dayOfMonth) * 30
+          : null;
+
+        // محاسبه مصرف واقعی کنتور
+        const sortedMeters = [...meterReadings].sort((a, b) => {
+          if (a.date !== b.date) return a.date.localeCompare(b.date);
+          return a.reading - b.reading;
+        });
+
+        let lastMeterConsumption = null;
+        if (sortedMeters.length >= 2) {
+          const last = sortedMeters[sortedMeters.length - 1];
+          const prev = sortedMeters[sortedMeters.length - 2];
+          lastMeterConsumption = {
+            diffKwh: last.reading - prev.reading,
+            fromDate: prev.date,
+            toDate: last.date
+          };
+        }
+
+        // محاسبه هزینه تخمینی
+        const tariff = Number(settings?.tariff) || 0;
+        const estimatedMonthlyCost = tariff > 0 ? totalMonthlyEst * tariff : null;
+
+        // سرانه مصرف هر عضو خانواده
+        const members = Number(settings?.members) || 3;
+        const perCapitaMonthly = totalMonthlyEst / members;
+
+        // ارزیابی وضعیت خانواده بر اساس هدف تعیین‌شده
+        const goal = Number(settings?.monthlyGoal) || 0;
+        let statusLevel = 'unknown'; // unknown | low | balanced | high
+        let statusLabel = 'اطلاعات کافی برای مقایسه وجود ندارد';
+        let statusDesc = 'برای ارزیابی وضعیت مصرف خانواده، لطفاً در بخش تنظیمات «هدف مصرف ماهانه» را وارد کنید.';
+
+        if (goal > 0 && totalMonthlyEst > 0) {
+          const ratio = totalMonthlyEst / goal;
+          if (ratio <= 0.85) {
+            statusLevel = 'low';
+            statusLabel = 'کم‌مصرف و بهینه';
+            statusDesc = `مصرف تخمینی ماهانه شما (${Utils.formatNumber(totalMonthlyEst, 1)} kWh) کمتر از هدف تعیین‌شده (${Utils.formatNumber(goal, 0)} kWh) است.`;
+          } else if (ratio <= 1.05) {
+            statusLevel = 'balanced';
+            statusLabel = 'مصرف متعادل';
+            statusDesc = `مصرف شما در محدوده هدف ماهانه (${Utils.formatNumber(goal, 0)} kWh) قرار دارد.`;
+          } else {
+            statusLevel = 'high';
+            statusLabel = 'پرمصرف (بیشتر از هدف)';
+            statusDesc = `مصرف تخمینی ماهانه شما (${Utils.formatNumber(totalMonthlyEst, 1)} kWh) به میزان ${Utils.formatNumber(totalMonthlyEst - goal, 1)} kWh بالاتر از هدف است.`;
+          }
+        }
+
+        return {
+          applianceStats,
+          sortedByConsumption,
+          totalDailyEst,
+          totalWeeklyEst,
+          totalMonthlyEst,
+          totalYearlyEst,
+          actualTodayKwh,
+          actualWeekKwh,
+          actualMonthKwh,
+          actualYearKwh,
+          forecastMonthFromLogs,
+          lastMeterConsumption,
+          estimatedMonthlyCost,
+          perCapitaMonthly,
+          statusLevel,
+          statusLabel,
+          statusDesc
+        };
+      }
+    };
+
+    /* ==========================================================================
+       بخش ۵: کنترلر اصلی برنامه (WattWise App)
+       ========================================================================== */
+    const app = {
+      state: {
+        currentPage: 'dashboard',
+        analyticsPeriod: 'monthly',
+        selectedPieAppId: null,
+        settings: {
+          id: 'household_profile',
+          familyName: '',
+          members: 3,
+          city: '',
+          homeType: '',
+          tariff: '',
+          monthlyGoal: '',
+          onboarded: false
+        },
+        appliances: [],
+        usageLogs: [],
+        meterReadings: []
+      },
+
+      async init() {
+        try {
+          await StorageDB.init();
+          await this.loadAllData();
+          this.populatePresetsSelect();
+          this.bindEvents();
+          this.renderAll();
+
+          if (!this.state.settings.onboarded) {
+            this.openModal('onboardingModal');
+          }
+        } catch (err) {
+          console.error(err);
+          this.showToast('خطا در بارگذاری پایگاه داده محلی مرورگر.', 'error');
+        }
+      },
+
+      async loadAllData() {
+        const savedSettings = await StorageDB.getById('settings', 'household_profile');
+        if (savedSettings) {
+          this.state.settings = { ...this.state.settings, ...savedSettings };
+        }
+        this.state.appliances = await StorageDB.getAll('appliances');
+        this.state.usageLogs = await StorageDB.getAll('usageLogs');
+        this.state.meterReadings = await StorageDB.getAll('meterReadings');
+      },
+
+      // ========================================================================
+      // ناوبری و مدیریت تم
+      // ========================================================================
+      navigate(pageId) {
+        this.state.currentPage = pageId;
+        document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+        const targetSec = document.getElementById(`page-${pageId}`);
+        if (targetSec) targetSec.classList.add('active');
+
+        document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.page === pageId);
+        });
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        this.renderAll();
+      },
+
+      toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try {
+          localStorage.setItem('wattwise_theme_v1', next);
+        } catch (e) {}
+        this.showToast(next === 'dark' ? 'حالت تاریک فعال شد.' : 'حالت روشن فعال شد.');
+      },
+
+      showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 300);
+        }, 3500);
+      },
+
+      openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+          modal.classList.add('open');
+          const firstInput = modal.querySelector('input:not([type="hidden"]), select, button');
+          if (firstInput) firstInput.focus();
+        }
+      },
+
+      closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) modal.classList.remove('open');
+      },
+
+      // ========================================================================
+      // اتصال رویدادهای فرم‌ها و دکمه‌ها
+      // ========================================================================
+      bindEvents() {
+        // ناوبری
+        document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
+          btn.addEventListener('click', () => this.navigate(btn.dataset.page));
+        });
+
+        // تغییر تم
+        document.getElementById('mobileThemeToggle').addEventListener('click', () => this.toggleTheme());
+        document.getElementById('desktopThemeToggle').addEventListener('click', () => this.toggleTheme());
+
+        // فرم راه‌اندازی اولیه
+        document.getElementById('onboardingForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          await this.handleOnboardingSubmit(false);
+        });
+        document.getElementById('onbWithSampleBtn').addEventListener('click', async () => {
+          await this.handleOnboardingSubmit(true);
+        });
+
+        // انتخاب الگوی آماده وسیله برقی
+        document.getElementById('appPresetSelect').addEventListener('change', (e) => {
+          const idx = e.target.value;
+          if (idx === '') return;
+          const preset = ReferenceData.presets[Number(idx)];
+          if (preset) {
+            document.getElementById('appName').value = preset.name;
+            document.getElementById('appCategory').value = preset.category;
+            document.getElementById('appWatts').value = preset.watts;
+            document.getElementById('appHoursPerDay').value = preset.hours;
+            const existingColors = this.state.appliances.map(a => a.color);
+            document.getElementById('appColor').value = Utils.getApplianceDefaultColor(preset.name, preset.category, existingColors);
+          }
+        });
+
+        // فرم افزودن/ویرایش وسیله
+        document.getElementById('applianceForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          await this.handleApplianceSubmit();
+        });
+
+        // فیلتر و جست‌وجوی وسایل
+        ['appSearchInput', 'appCategoryFilter', 'appUsageStatusFilter', 'appSortSelect'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => this.renderAppliancesPage());
+          document.getElementById(id).addEventListener('change', () => this.renderAppliancesPage());
+        });
+
+        // پیش‌نمایش تاریخ شمسی در فرم‌های ثبت مصرف و کنتور
+        document.getElementById('usageDate').addEventListener('change', (e) => {
+          document.getElementById('usageJalaliPreview').textContent = `تاریخ شمسی: ${Utils.toJalaliString(e.target.value)}`;
+        });
+        document.getElementById('meterDate').addEventListener('change', (e) => {
+          document.getElementById('meterJalaliPreview').textContent = `تاریخ شمسی: ${Utils.toJalaliString(e.target.value)}`;
+        });
+
+        // فرم ثبت مصرف وسیله
+        document.getElementById('usageForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          await this.handleUsageSubmit();
+        });
+
+        // فیلترهای تاریخچه مصرف
+        ['logApplianceFilter', 'logDateFromFilter', 'logDateToFilter'].forEach(id => {
+          document.getElementById(id).addEventListener('change', () => this.renderUsagePage());
+        });
+
+        // فرم ثبت عدد کنتور
+        document.getElementById('meterForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          await this.handleMeterSubmit();
+        });
+
+        // تب‌های بازه زمانی در صفحه تحلیل
+        document.querySelectorAll('#page-analytics .tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#page-analytics .tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.state.analyticsPeriod = btn.dataset.period;
+            this.renderAnalyticsPage();
+          });
+        });
+
+        // فرم تنظیمات خانوار
+        document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          await this.handleSettingsSubmit();
+        });
+
+        // بازیابی فایل JSON
+        document.getElementById('restoreJsonInput').addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            this.importJSON(e.target.files[0]);
+            e.target.value = '';
+          }
+        });
+
+        // بستن مودال‌ها با کلید Escape
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            ['applianceModal', 'usageModal', 'meterModal', 'confirmModal'].forEach(id => this.closeModal(id));
+          }
+        });
+      },
+
+      populatePresetsSelect() {
+        const select = document.getElementById('appPresetSelect');
+        ReferenceData.presets.forEach((p, idx) => {
+          const opt = document.createElement('option');
+          opt.value = idx;
+          opt.textContent = `${p.name} (${p.category} - حدود ${Utils.toPersianDigits(p.watts)} وات)`;
+          select.appendChild(opt);
+        });
+      },
+
+      // ========================================================================
+      // عملیات ثبت و ویرایش داده‌ها
+      // ========================================================================
+      async handleOnboardingSubmit(withSample) {
+        const membersInput = document.getElementById('onbMembers');
+        const members = Number(membersInput.value);
+        const errEl = document.getElementById('errOnbMembers');
+
+        if (!Number.isInteger(members) || members < 1 || members > 30) {
+          errEl.style.display = 'block';
+          membersInput.focus();
+          return;
+        }
+        errEl.style.display = 'none';
+
+        const tariffVal = document.getElementById('onbTariff').value;
+        const goalVal = document.getElementById('onbGoal').value;
+        const initialMeter = document.getElementById('onbInitialMeter').value;
+
+        this.state.settings = {
+          id: 'household_profile',
+          familyName: document.getElementById('onbFamilyName').value.trim(),
+          members: members,
+          city: document.getElementById('onbCity').value.trim(),
+          homeType: document.getElementById('onbHomeType').value,
+          tariff: tariffVal !== '' && Number(tariffVal) >= 0 ? Number(tariffVal) : '',
+          monthlyGoal: goalVal !== '' && Number(goalVal) > 0 ? Number(goalVal) : '',
+          onboarded: true
+        };
+
+        await StorageDB.put('settings', this.state.settings);
+
+        if (initialMeter !== '' && Number(initialMeter) >= 0) {
+          const meterObj = {
+            id: Utils.generateId('meter'),
+            date: Utils.getTodayISO(),
+            reading: Number(initialMeter),
+            notes: 'قرائت اولیه هنگام راه‌اندازی'
+          };
+          await StorageDB.put('meterReadings', meterObj);
+          this.state.meterReadings.push(meterObj);
+        }
+
+        if (withSample) {
+          await this.insertSampleData();
+        }
+
+        this.closeModal('onboardingModal');
+        this.renderAll();
+        this.showToast('راه‌اندازی وات‌وایز با موفقیت انجام شد.');
+      },
+
+      openApplianceModal(editId = null) {
+        const form = document.getElementById('applianceForm');
+        form.reset();
+        document.querySelectorAll('#applianceForm .form-error').forEach(el => el.style.display = 'none');
+        document.getElementById('appEditId').value = '';
+
+        if (editId) {
+          const item = this.state.appliances.find(a => a.id === editId);
+          if (!item) return;
+          document.getElementById('appModalTitle').textContent = 'ویرایش وسیله برقی';
+          document.getElementById('appEditId').value = item.id;
+          document.getElementById('appName').value = item.name;
+          document.getElementById('appCategory').value = item.category;
+          document.getElementById('appWatts').value = item.watts;
+          document.getElementById('appCount').value = item.count;
+          document.getElementById('appHoursPerDay').value = item.hoursPerDay;
+          document.getElementById('appDaysPerWeek').value = item.daysPerWeek;
+          document.getElementById('appStandby').value = item.standby || 'unknown';
+          document.getElementById('appColor').value = item.color;
+          document.getElementById('appNotes').value = item.notes || '';
+        } else {
+          document.getElementById('appModalTitle').textContent = 'افزودن وسیله برقی جدید';
+          const existingColors = this.state.appliances.map(a => a.color);
+          document.getElementById('appColor').value = Utils.getApplianceDefaultColor('', 'سایر وسایل', existingColors);
+        }
+        this.openModal('applianceModal');
+      },
+
+      async handleApplianceSubmit() {
+        const name = document.getElementById('appName').value.trim();
+        const category = document.getElementById('appCategory').value;
+        const watts = Number(document.getElementById('appWatts').value);
+        const count = Number(document.getElementById('appCount').value);
+        const hoursPerDay = Number(document.getElementById('appHoursPerDay').value);
+        const daysPerWeek = Number(document.getElementById('appDaysPerWeek').value);
+        const standby = document.getElementById('appStandby').value;
+        const color = document.getElementById('appColor').value;
+        const notes = document.getElementById('appNotes').value.trim();
+        const editId = document.getElementById('appEditId').value;
+
+        let valid = true;
+        document.querySelectorAll('#applianceForm .form-error').forEach(el => el.style.display = 'none');
+
+        if (!name) {
+          document.getElementById('errAppName').style.display = 'block';
+          valid = false;
+        }
+        if (isNaN(watts) || watts < 1 || watts > 50000) {
+          document.getElementById('errAppWatts').style.display = 'block';
+          valid = false;
+        }
+        if (!Number.isInteger(count) || count < 1 || count > 100) {
+          document.getElementById('errAppCount').style.display = 'block';
+          valid = false;
+        }
+        if (isNaN(hoursPerDay) || hoursPerDay < 0 || hoursPerDay > 24) {
+          document.getElementById('errAppHours').style.display = 'block';
+          valid = false;
+        }
+        if (!Number.isInteger(daysPerWeek) || daysPerWeek < 1 || daysPerWeek > 7) {
+          document.getElementById('errAppDays').style.display = 'block';
+          valid = false;
+        }
+
+        if (!valid) return;
+
+        const existing = editId ? this.state.appliances.find(a => a.id === editId) : null;
+        const item = {
+          id: editId || Utils.generateId('app'),
+          name,
+          category,
+          watts,
+          count,
+          hoursPerDay,
+          daysPerWeek,
+          standby,
+          color,
+          notes,
+          isSample: existing ? Boolean(existing.isSample) : false,
+          createdAt: existing ? existing.createdAt : Date.now()
+        };
+
+        await StorageDB.put('appliances', item);
+        if (editId) {
+          const idx = this.state.appliances.findIndex(a => a.id === editId);
+          if (idx > -1) this.state.appliances[idx] = item;
+          this.showToast('اطلاعات وسیله به‌روزرسانی شد.');
+        } else {
+          this.state.appliances.push(item);
+          this.showToast('وسیله جدید با موفقیت اضافه شد.');
+        }
+
+        this.closeModal('applianceModal');
+        this.renderAll();
+      },
+
+      confirmDeleteAppliance(appId) {
+        const item = this.state.appliances.find(a => a.id === appId);
+        if (!item) return;
+        const relatedLogs = this.state.usageLogs.filter(l => l.applianceId === appId);
+
+        let msg = `آیا از حذف «${item.name}» اطمینان دارید؟`;
+        if (relatedLogs.length > 0) {
+          msg += ` هشدار: این وسیله دارای ${Utils.toPersianDigits(relatedLogs.length)} رکورد ثبت مصرف است. با حذف وسیله، سوابق مصرف وابسته به آن نیز حذف خواهند شد.`;
+        }
+
+        this.askConfirmation('حذف وسیله برقی', msg, false, async () => {
+          await StorageDB.delete('appliances', appId);
+          this.state.appliances = this.state.appliances.filter(a => a.id !== appId);
+
+          for (const log of relatedLogs) {
+            await StorageDB.delete('usageLogs', log.id);
+          }
+          this.state.usageLogs = this.state.usageLogs.filter(l => l.applianceId !== appId);
+
+          this.renderAll();
+          this.showToast('وسیله و سوابق وابسته حذف شدند.', 'warning');
+        });
+      },
+
+      openUsageModal(editId = null, preselectAppId = null) {
+        if (this.state.appliances.length === 0) {
+          this.showToast('ابتدا حداقل یک وسیله برقی در بخش «وسایل خانه» ثبت کنید.', 'warning');
+          this.navigate('appliances');
+          return;
+        }
+
+        const form = document.getElementById('usageForm');
+        form.reset();
+        document.getElementById('errUsageApp').style.display = 'none';
+        document.getElementById('errUsageDuration').style.display = 'none';
+        document.getElementById('usageEditId').value = '';
+
+        const select = document.getElementById('usageApplianceId');
+        select.innerHTML = '';
+        this.state.appliances.forEach(a => {
+          const opt = document.createElement('option');
+          opt.value = a.id;
+          opt.textContent = `${a.name} (${Utils.toPersianDigits(a.watts)} وات)`;
+          select.appendChild(opt);
+        });
+
+        if (editId) {
+          const log = this.state.usageLogs.find(l => l.id === editId);
+          if (!log) return;
+          document.getElementById('usageModalTitle').textContent = 'ویرایش رکورد مصرف';
+          document.getElementById('usageEditId').value = log.id;
+          select.value = log.applianceId;
+          document.getElementById('usageDate').value = log.date;
+          document.getElementById('usageStartTime').value = log.startTime || '';
+          document.getElementById('usageHours').value = log.hours;
+          document.getElementById('usageMinutes').value = log.minutes;
+          document.getElementById('usageActiveCount').value = log.activeCount;
+          document.getElementById('usageTimes').value = log.times;
+          document.getElementById('usageNotes').value = log.notes || '';
+        } else {
+          document.getElementById('usageModalTitle').textContent = 'ثبت مصرف واقعی وسیله';
+          if (preselectAppId) select.value = preselectAppId;
+          const today = Utils.getTodayISO();
+          document.getElementById('usageDate').value = today;
+        }
+
+        const curDate = document.getElementById('usageDate').value;
+        document.getElementById('usageJalaliPreview').textContent = `تاریخ شمسی: ${Utils.toJalaliString(curDate)}`;
+        this.openModal('usageModal');
+      },
+
+      async handleUsageSubmit() {
+        const editId = document.getElementById('usageEditId').value;
+        const applianceId = document.getElementById('usageApplianceId').value;
+        const date = document.getElementById('usageDate').value;
+        const startTime = document.getElementById('usageStartTime').value;
+        const hours = Number(document.getElementById('usageHours').value);
+        const minutes = Number(document.getElementById('usageMinutes').value);
+        const activeCount = Number(document.getElementById('usageActiveCount').value);
+        const times = Number(document.getElementById('usageTimes').value);
+        const notes = document.getElementById('usageNotes').value.trim();
+
+        document.getElementById('errUsageApp').style.display = 'none';
+        document.getElementById('errUsageDuration').style.display = 'none';
+
+        if (!applianceId) {
+          document.getElementById('errUsageApp').style.display = 'block';
+          return;
+        }
+        const totalMinutes = (hours * 60) + minutes;
+        if (isNaN(hours) || isNaN(minutes) || hours < 0 || minutes < 0 || minutes > 59 || totalMinutes <= 0 || totalMinutes > 1440) {
+          document.getElementById('errUsageDuration').style.display = 'block';
+          return;
+        }
+        if (!date || activeCount < 1 || times < 1) {
+          this.showToast('لطفاً تاریخ و مقادیر عددی معتبر وارد کنید.', 'error');
+          return;
+        }
+
+        const logObj = {
+          id: editId || Utils.generateId('log'),
+          applianceId,
+          date,
+          startTime,
+          hours,
+          minutes,
+          activeCount,
+          times,
+          notes,
+          createdAt: Date.now()
+        };
+
+        await StorageDB.put('usageLogs', logObj);
+        if (editId) {
+          const idx = this.state.usageLogs.findIndex(l => l.id === editId);
+          if (idx > -1) this.state.usageLogs[idx] = logObj;
+          this.showToast('رکورد مصرف ویرایش شد.');
+        } else {
+          this.state.usageLogs.push(logObj);
+          this.showToast('مصرف جدید با موفقیت ثبت شد.');
+        }
+
+        this.closeModal('usageModal');
+        this.renderAll();
+      },
+
+      confirmDeleteUsageLog(logId) {
+        this.askConfirmation('حذف سابقه مصرف', 'آیا از حذف این رکورد مصرف مطمئن هستید؟', false, async () => {
+          await StorageDB.delete('usageLogs', logId);
+          this.state.usageLogs = this.state.usageLogs.filter(l => l.id !== logId);
+          this.renderAll();
+          this.showToast('رکورد مصرف حذف شد.', 'warning');
+        });
+      },
+
+      openMeterModal() {
+        const form = document.getElementById('meterForm');
+        form.reset();
+        document.getElementById('errMeterValue').style.display = 'none';
+        const today = Utils.getTodayISO();
+        document.getElementById('meterDate').value = today;
+        document.getElementById('meterJalaliPreview').textContent = `تاریخ شمسی: ${Utils.toJalaliString(today)}`;
+
+        const sorted = [...this.state.meterReadings].sort((a, b) => a.date.localeCompare(b.date));
+        const last = sorted[sorted.length - 1];
+        document.getElementById('lastMeterHint').textContent = last
+          ? `آخرین عدد ثبت‌شده: ${Utils.formatNumber(last.reading, 1)} kWh در تاریخ ${Utils.toJalaliString(last.date)}`
+          : 'آخرین عدد ثبت‌شده: ندارد';
+
+        this.openModal('meterModal');
+      },
+
+      async handleMeterSubmit() {
+        const date = document.getElementById('meterDate').value;
+        const reading = Number(document.getElementById('meterReadingValue').value);
+        const notes = document.getElementById('meterNotes').value.trim();
+        const errEl = document.getElementById('errMeterValue');
+        errEl.style.display = 'none';
+
+        if (!date || isNaN(reading) || reading < 0) {
+          errEl.textContent = 'لطفاً تاریخ و عدد کنتور معتبر وارد کنید.';
+          errEl.style.display = 'block';
+          return;
+        }
+
+        // بررسی عدم منفی بودن اختلاف نسبت به قرائت‌های تاریخ قبل‌تر
+        const earlierReadings = this.state.meterReadings.filter(m => m.date <= date);
+        if (earlierReadings.length > 0) {
+          const maxPrev = Math.max(...earlierReadings.map(m => m.reading));
+          if (reading < maxPrev) {
+            errEl.textContent = `عدد کنتور جدید (${Utils.formatNumber(reading, 1)}) نمی‌تواند از قرائت قبلی (${Utils.formatNumber(maxPrev, 1)}) کمتر باشد.`;
+            errEl.style.display = 'block';
+            return;
+          }
+        }
+
+        const meterObj = {
+          id: Utils.generateId('meter'),
+          date,
+          reading,
+          notes
+        };
+
+        await StorageDB.put('meterReadings', meterObj);
+        this.state.meterReadings.push(meterObj);
+        this.closeModal('meterModal');
+        this.renderAll();
+        this.showToast('قرائت جدید کنتور ثبت شد.');
+      },
+
+      confirmDeleteMeter(meterId) {
+        this.askConfirmation('حذف قرائت کنتور', 'آیا از حذف این قرائت کنتور اطمینان دارید؟', false, async () => {
+          await StorageDB.delete('meterReadings', meterId);
+          this.state.meterReadings = this.state.meterReadings.filter(m => m.id !== meterId);
+          this.renderAll();
+          this.showToast('قرائت کنتور حذف شد.', 'warning');
+        });
+      },
+
+      async handleSettingsSubmit() {
+        const members = Number(document.getElementById('setMembers').value);
+        const tariffVal = document.getElementById('setTariff').value;
+        const goalVal = document.getElementById('setMonthlyGoal').value;
+
+        document.querySelectorAll('#settingsForm .form-error').forEach(e => e.style.display = 'none');
+        let valid = true;
+
+        if (!Number.isInteger(members) || members < 1 || members > 30) {
+          document.getElementById('errSetMembers').style.display = 'block';
+          valid = false;
+        }
+        if (tariffVal !== '' && Number(tariffVal) < 0) {
+          document.getElementById('errSetTariff').style.display = 'block';
+          valid = false;
+        }
+        if (goalVal !== '' && Number(goalVal) <= 0) {
+          document.getElementById('errSetGoal').style.display = 'block';
+          valid = false;
+        }
+        if (!valid) return;
+
+        this.state.settings = {
+          ...this.state.settings,
+          familyName: document.getElementById('setFamilyName').value.trim(),
+          members,
+          city: document.getElementById('setCity').value.trim(),
+          homeType: document.getElementById('setHomeType').value,
+          tariff: tariffVal !== '' ? Number(tariffVal) : '',
+          monthlyGoal: goalVal !== '' ? Number(goalVal) : '',
+          onboarded: true
+        };
+
+        await StorageDB.put('settings', this.state.settings);
+        this.renderAll();
+        this.showToast('تنظیمات خانوار ذخیره شد.');
+      },
+
+      // ========================================================================
+      // تأییدیه چندمرحله‌ای، داده نمونه و پشتیبان‌گیری
+      // ========================================================================
+      askConfirmation(title, message, requireKeyword, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        const extraBox = document.getElementById('confirmExtraStep');
+        const keywordInput = document.getElementById('confirmKeywordInput');
+        keywordInput.value = '';
+        extraBox.style.display = requireKeyword ? 'block' : 'none';
+
+        const btn = document.getElementById('confirmActionBtn');
+        const newBtn = btn.cloneNode(true);
+        btn.parentNode.replaceChild(newBtn, btn);
+
+        newBtn.addEventListener('click', async () => {
+          if (requireKeyword && keywordInput.value.trim() !== 'حذف کامل') {
+            this.showToast('لطفاً عبارت «حذف کامل» را دقیق وارد کنید.', 'error');
+            keywordInput.focus();
+            return;
+          }
+          this.closeModal('confirmModal');
+          await onConfirm();
+        });
+
+        this.openModal('confirmModal');
+      },
+
+      loadSampleDataPrompt() {
+        this.askConfirmation(
+          'بارگذاری داده نمونه آزمایشی',
+          'داده‌های نمونه با برچسب «نمونه آزمایشی» به فهرست وسایل و سوابق اضافه می‌شوند تا عملکرد نمودارها و مشاور را بررسی کنید. ادامه می‌دهید؟',
+          false,
+          async () => {
+            await this.insertSampleData();
+            this.renderAll();
+            this.showToast('داده‌های نمونه آزمایشی اضافه شدند.');
+          }
+        );
+      },
+
+      async insertSampleData() {
+        const today = Utils.getTodayISO();
+        const yesterdayDate = new Date();
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+        const yesterday = yesterdayDate.toISOString().slice(0, 10);
+
+        const samples = [
+          { name: 'یخچال فریزر (نمونه آزمایشی)', category: 'آشپزخانه', watts: 160, count: 1, hoursPerDay: 10, daysPerWeek: 7, standby: 'no', color: '#2563EB', notes: 'نمونه آزمایشی', isSample: true },
+          { name: 'کولر گازی (نمونه آزمایشی)', category: 'سرمایش و گرمایش', watts: 2000, count: 1, hoursPerDay: 5, daysPerWeek: 7, standby: 'yes', color: '#12B8A6', notes: 'نمونه آزمایشی', isSample: true },
+          { name: 'روشنایی سالن و اتاق‌ها (نمونه آزمایشی)', category: 'روشنایی', watts: 12, count: 8, hoursPerDay: 6, daysPerWeek: 7, standby: 'no', color: '#EAB308', notes: 'نمونه آزمایشی', isSample: true },
+          { name: 'تلویزیون هوشمند (نمونه آزمایشی)', category: 'سرگرمی و الکترونیک', watts: 130, count: 1, hoursPerDay: 4.5, daysPerWeek: 7, standby: 'yes', color: '#8B5CF6', notes: 'نمونه آزمایشی', isSample: true },
+          { name: 'ماشین لباسشویی (نمونه آزمایشی)', category: 'آشپزخانه', watts: 2000, count: 1, hoursPerDay: 1.5, daysPerWeek: 3, standby: 'no', color: '#F97316', notes: 'نمونه آزمایشی', isSample: true }
+        ];
+
+        const insertedApps = [];
+        for (const s of samples) {
+          const obj = { ...s, id: Utils.generateId('app'), createdAt: Date.now() };
+          await StorageDB.put('appliances', obj);
+          this.state.appliances.push(obj);
+          insertedApps.push(obj);
+        }
+
+        if (insertedApps.length >= 2) {
+          const log1 = { id: Utils.generateId('log'), applianceId: insertedApps[1].id, date: today, startTime: '14:00', hours: 4, minutes: 30, activeCount: 1, times: 1, notes: 'نمونه آزمایشی', createdAt: Date.now() };
+          const log2 = { id: Utils.generateId('log'), applianceId: insertedApps[0].id, date: yesterday, startTime: '00:00', hours: 10, minutes: 0, activeCount: 1, times: 1, notes: 'نمونه آزمایشی', createdAt: Date.now() };
+          await StorageDB.put('usageLogs', log1);
+          await StorageDB.put('usageLogs', log2);
+          this.state.usageLogs.push(log1, log2);
+        }
+      },
+
+      resetAllDataPrompt() {
+        this.askConfirmation(
+          'بازنشانی و حذف تمام اطلاعات برنامه',
+          'هشدار جدی: تمام وسایل، سوابق مصرف، اعداد کنتور و تنظیمات شما برای همیشه پاک خواهند شد و قابل بازگشت نیستند.',
+          true,
+          async () => {
+            await StorageDB.clearStore('appliances');
+            await StorageDB.clearStore('usageLogs');
+            await StorageDB.clearStore('meterReadings');
+            await StorageDB.clearStore('settings');
+
+            this.state.appliances = [];
+            this.state.usageLogs = [];
+            this.state.meterReadings = [];
+            this.state.settings = {
+              id: 'household_profile',
+              familyName: '',
+              members: 3,
+              city: '',
+              homeType: '',
+              tariff: '',
+              monthlyGoal: '',
+              onboarded: true
+            };
+            await StorageDB.put('settings', this.state.settings);
+            this.renderAll();
+            this.showToast('تمام اطلاعات برنامه پاک‌سازی و بازنشانی شد.', 'warning');
+          }
+        );
+      },
+
+      // ========================================================================
+      // خروجی‌ها (CSV فارسی با UTF-8 BOM، JSON پشتیبان، چاپ و اشتراک‌گذاری)
+      // ========================================================================
+      exportCSV() {
+        const analytics = EnergyEngine.computeHouseAnalytics(
+          this.state.appliances,
+          this.state.usageLogs,
+          this.state.meterReadings,
+          this.state.settings
+        );
+
+        const escapeCSV = (val) => {
+          const str = String(val ?? '').replace(/"/g, '""');
+          return `"${str}"`;
+        };
+
+        const headers = [
+          'نام وسیله',
+          'دسته‌بندی',
+          'تعداد',
+          'توان (وات)',
+          'ساعت استفاده روزانه',
+          'روز در هفته',
+          'مصرف روزانه (kWh)',
+          'مصرف ماهانه (kWh)',
+          'مصرف سالانه (kWh)',
+          'درصد سهم (%)',
+          'توضیحات'
+        ];
+
+        const rows = analytics.applianceStats.map(a => [
+          a.name,
+          a.category,
+          a.count,
+          a.watts,
+          a.hoursPerDay,
+          a.daysPerWeek,
+          a.dailyAvgKwh.toFixed(2),
+          a.monthlyKwh.toFixed(2),
+          a.yearlyKwh.toFixed(2),
+          a.sharePercent.toFixed(1),
+          a.notes || ''
+        ]);
+
+        const csvContent = '\uFEFF' + [
+          headers.map(escapeCSV).join(','),
+          ...rows.map(r => r.map(escapeCSV).join(','))
+        ].join('\r\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `WattWise_Report_${Utils.getTodayISO()}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        this.showToast('فایل اکسل (CSV) گزارش دانلود شد.');
+      },
+
+      exportJSON() {
+        const backup = {
+          app: 'WattWise',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          settings: this.state.settings,
+          appliances: this.state.appliances,
+          usageLogs: this.state.usageLogs,
+          meterReadings: this.state.meterReadings
+        };
+
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `WattWise_Backup_${Utils.getTodayISO()}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        this.showToast('فایل پشتیبان JSON با موفقیت ایجاد شد.');
+      },
+
+      importJSON(file) {
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (parsed.app !== 'WattWise' || !Array.isArray(parsed.appliances)) {
+              throw new Error('ساختار فایل پشتیبان نامعتبر است.');
+            }
+
+            await StorageDB.clearStore('appliances');
+            await StorageDB.clearStore('usageLogs');
+            await StorageDB.clearStore('meterReadings');
+
+            if (parsed.settings) {
+              this.state.settings = { ...this.state.settings, ...parsed.settings, id: 'household_profile', onboarded: true };
+              await StorageDB.put('settings', this.state.settings);
+            }
+
+            for (const item of parsed.appliances) {
+              await StorageDB.put('appliances', item);
+            }
+            for (const log of (parsed.usageLogs || [])) {
+              await StorageDB.put('usageLogs', log);
+            }
+            for (const meter of (parsed.meterReadings || [])) {
+              await StorageDB.put('meterReadings', meter);
+            }
+
+            await this.loadAllData();
+            this.renderAll();
+            this.showToast('اطلاعات از فایل پشتیبان با موفقیت بازیابی شد.');
+          } catch (err) {
+            this.showToast('خطا در بازیابی فایل: فایل انتخاب‌شده معتبر نیست.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      },
+
+      printReport() {
+        this.navigate('analytics');
+        setTimeout(() => {
+          window.print();
+        }, 300);
+      },
+
+      async shareSummary() {
+        const analytics = EnergyEngine.computeHouseAnalytics(
+          this.state.appliances,
+          this.state.usageLogs,
+          this.state.meterReadings,
+          this.state.settings
+        );
+        const topName = analytics.sortedByConsumption[0]?.name || 'ثبت نشده';
+        const text = `گزارش مصرف برق خانه در وات‌وایز (WattWise)\n` +
+          `تاریخ: ${Utils.getTodayFullJalali()}\n` +
+          `مصرف تخمینی ماهانه: ${Utils.formatNumber(analytics.totalMonthlyEst, 1)} kWh\n` +
+          `تعداد وسایل ثبت‌شده: ${Utils.toPersianDigits(this.state.appliances.length)} دستگاه\n` +
+          `پرمصرف‌ترین وسیله: ${topName}`;
+
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: 'گزارش مصرف برق WattWise', text });
+          } catch (e) {}
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          this.showToast('خلاصه گزارش در حافظه موقت (کلیپ‌بورد) کپی شد.');
+        }
+      },
+
+      // ========================================================================
+      // رندر بخش‌های مختلف رابط کاربری
+      // ========================================================================
+      renderAll() {
+        const analytics = EnergyEngine.computeHouseAnalytics(
+          this.state.appliances,
+          this.state.usageLogs,
+          this.state.meterReadings,
+          this.state.settings
+        );
+
+        this.renderDashboard(analytics);
+        this.renderAppliancesPage(analytics);
+        this.renderUsagePage();
+        this.renderAnalyticsPage(analytics);
+        this.renderAdvisorPage(analytics);
+        this.renderSettingsPage();
+      },
+
+      renderDashboard(analytics) {
+        // پیام خوش‌آمدگویی شخصی‌سازی‌شده و تاریخ
+        const fName = this.state.settings.familyName;
+        const headingEl = document.getElementById('dash-heading');
+        headingEl.textContent = fName
+          ? `سلام ${fName}! به وات‌وایز خوش آمدید`
+          : 'سلام! به وات‌وایز خوش آمدید';
+
+        document.getElementById('todayPersianDate').textContent = Utils.getTodayFullJalali();
+
+        // انتخاب نکته روزانه بر اساس روز سال
+        const dayIndex = Math.floor(Date.now() / 86400000) % ReferenceData.dailyTips.length;
+        document.getElementById('dailyTipBox').textContent = `نکته روزانه صرفه‌جویی: ${ReferenceData.dailyTips[dayIndex]}`;
+
+        // کارت‌های آماری
+        document.getElementById('dashDailyEst').textContent = Utils.formatNumber(analytics.totalDailyEst, 2);
+        document.getElementById('dashTodayActualMeta').textContent = `ثبت واقعی امروز: ${Utils.formatNumber(analytics.actualTodayKwh, 2)} kWh`;
+
+        document.getElementById('dashWeeklyEst').textContent = Utils.formatNumber(analytics.totalWeeklyEst, 1);
+        document.getElementById('dashWeekActualMeta').textContent = `ثبت واقعی ۷ روز اخیر: ${Utils.formatNumber(analytics.actualWeekKwh, 2)} kWh`;
+
+        document.getElementById('dashMonthlyEst').textContent = Utils.formatNumber(analytics.totalMonthlyEst, 1);
+        document.getElementById('dashMonthActualMeta').textContent = `ثبت واقعی این ماه: ${Utils.formatNumber(analytics.actualMonthKwh, 2)} kWh`;
+
+        const costEl = document.getElementById('dashEstCost');
+        if (analytics.estimatedMonthlyCost !== null) {
+          costEl.innerHTML = `${Utils.formatNumber(analytics.estimatedMonthlyCost, 0)}<span class="stat-unit">تومان</span>`;
+        } else {
+          costEl.textContent = 'تعرفه ثبت نشده';
+          costEl.style.fontSize = '1.05rem';
+        }
+        document.getElementById('dashApplianceCount').textContent = `تعداد وسایل ثبت‌شده: ${Utils.toPersianDigits(this.state.appliances.length)} دستگاه`;
+
+        // وضعیت مصرف خانواده
+        const badge = document.getElementById('familyStatusBadge');
+        badge.textContent = analytics.statusLabel;
+        badge.className = 'badge ' + (
+          analytics.statusLevel === 'low' ? 'badge-success' :
+          analytics.statusLevel === 'balanced' ? 'badge-warning' :
+          analytics.statusLevel === 'high' ? 'badge-danger' : 'badge-neutral'
+        );
+        document.getElementById('familyStatusDesc').textContent = analytics.statusDesc;
+        document.getElementById('perCapitaMonthly').textContent = Utils.formatNumber(analytics.perCapitaMonthly, 1);
+        document.getElementById('lastMeterDiff').textContent = analytics.lastMeterConsumption
+          ? `${Utils.formatNumber(analytics.lastMeterConsumption.diffKwh, 1)} kWh`
+          : 'ثبت نشده';
+
+        // هشدار مصرف بالا
+        const alertsEl = document.getElementById('dashboardAlerts');
+        alertsEl.innerHTML = '';
+        if (analytics.statusLevel === 'high') {
+          const alertDiv = document.createElement('div');
+          alertDiv.className = 'alert-box alert-danger';
+          alertDiv.textContent = `هشدار مصرف بالا: مصرف تخمینی ماهانه شما از هدف تعیین‌شده عبور کرده است. به بخش «مشاور صرفه‌جویی» مراجعه کنید.`;
+          alertsEl.appendChild(alertDiv);
+        } else if (analytics.sortedByConsumption[0] && analytics.sortedByConsumption[0].sharePercent > 45 && this.state.appliances.length > 1) {
+          const top = analytics.sortedByConsumption[0];
+          const alertDiv = document.createElement('div');
+          alertDiv.className = 'alert-box alert-warning';
+          alertDiv.textContent = `توجه: دستگاه «${top.name}» به تنهایی ${Utils.formatNumber(top.sharePercent, 0)}٪ از کل برق خانه را مصرف می‌کند.`;
+          alertsEl.appendChild(alertDiv);
+        }
+
+        // سه وسیله با بیشترین مصرف
+        const top3Container = document.getElementById('top3AppliancesList');
+        top3Container.innerHTML = '';
+        const top3 = analytics.sortedByConsumption.slice(0, 3);
+        if (top3.length === 0) {
+          top3Container.innerHTML = '<div style="color:var(--text-muted); font-size:0.88rem; padding:12px 0;">هنوز وسیله‌ای ثبت نشده است.</div>';
+        } else {
+          top3.forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border-color); font-size:0.88rem;';
+
+            const right = document.createElement('div');
+            right.style.cssText = 'display:flex; align-items:center; gap:8px;';
+            const dot = document.createElement('span');
+            dot.className = 'legend-dot';
+            dot.style.backgroundColor = item.color;
+            const nameSpan = document.createElement('strong');
+            nameSpan.textContent = `${Utils.toPersianDigits(idx + 1)}. ${item.name}`;
+            right.append(dot, nameSpan);
+
+            const left = document.createElement('div');
+            left.textContent = `${Utils.formatNumber(item.monthlyKwh, 1)} kWh (${Utils.formatNumber(item.sharePercent, 0)}٪)`;
+
+            row.append(right, left);
+            top3Container.appendChild(row);
+          });
+        }
+
+        // نمودار دایره‌ای در داشبورد
+        this.renderPieChart('dashboardPieContainer', analytics.sortedByConsumption);
+      },
+
+      renderAppliancesPage(analytics = null) {
+        if (!analytics) {
+          analytics = EnergyEngine.computeHouseAnalytics(
+            this.state.appliances,
+            this.state.usageLogs,
+            this.state.meterReadings,
+            this.state.settings
+          );
+        }
+
+        const searchNorm = Utils.normalizePersianText(document.getElementById('appSearchInput').value);
+        const catFilter = document.getElementById('appCategoryFilter').value;
+        const statusFilter = document.getElementById('appUsageStatusFilter').value;
+        const sortBy = document.getElementById('appSortSelect').value;
+
+        let list = [...analytics.applianceStats];
+
+        if (searchNorm) {
+          list = list.filter(a =>
+            Utils.normalizePersianText(a.name).includes(searchNorm) ||
+            Utils.normalizePersianText(a.category).includes(searchNorm) ||
+            Utils.normalizePersianText(a.notes).includes(searchNorm)
+          );
+        }
+
+        if (catFilter !== 'all') {
+          list = list.filter(a => a.category === catFilter);
+        }
+
+        if (statusFilter === 'high') list = list.filter(a => a.sharePercent >= 20);
+        else if (statusFilter === 'low') list = list.filter(a => a.sharePercent < 5);
+        else if (statusFilter === 'hasLogs') list = list.filter(a => a.logCount > 0);
+        else if (statusFilter === 'noLogs') list = list.filter(a => a.logCount === 0);
+
+        list.sort((a, b) => {
+          if (sortBy === 'oldest') return (a.createdAt || 0) - (b.createdAt || 0);
+          if (sortBy === 'consumption_desc') return b.monthlyKwh - a.monthlyKwh;
+          if (sortBy === 'consumption_asc') return a.monthlyKwh - b.monthlyKwh;
+          if (sortBy === 'watt_desc') return b.watts - a.watts;
+          if (sortBy === 'hours_desc') return b.hoursPerDay - a.hoursPerDay;
+          return (b.createdAt || 0) - (a.createdAt || 0); // newest
+        });
+
+        const grid = document.getElementById('appliancesGrid');
+        grid.innerHTML = '';
+
+        if (list.length === 0) {
+          grid.style.display = 'block';
+          grid.innerHTML = `
+            <div class="card empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/></svg>
+              <div style="font-weight:bold; margin-bottom:6px;">وسیله‌ای یافت نشد</div>
+              <p style="font-size:0.88rem; margin-bottom:14px;">برای شروع محاسبه مصرف برق خانه، وسایل برقی خود را اضافه کنید.</p>
+              <button type="button" class="btn btn-primary" onclick="app.openApplianceModal()">افزودن اولین وسیله</button>
+            </div>`;
+          return;
+        }
+
+        grid.style.display = 'grid';
+        list.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'appliance-card';
+
+          const strip = document.createElement('div');
+          strip.className = 'appliance-color-strip';
+          strip.style.backgroundColor = item.color;
+
+          const header = document.createElement('div');
+          header.className = 'appliance-header';
+
+          const titleWrap = document.createElement('div');
+          titleWrap.className = 'appliance-title-wrap';
+
+          const iconBox = document.createElement('div');
+          iconBox.className = 'appliance-icon-box';
+          iconBox.style.backgroundColor = item.color;
+          iconBox.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
+
+          const infoDiv = document.createElement('div');
+          const nameEl = document.createElement('div');
+          nameEl.style.fontWeight = 'bold';
+          nameEl.textContent = item.name;
+          const catEl = document.createElement('div');
+          catEl.style.cssText = 'font-size:0.78rem; color:var(--text-muted);';
+          catEl.textContent = `${item.category}${item.isSample ? ' • نمونه آزمایشی' : ''}`;
+          infoDiv.append(nameEl, catEl);
+          titleWrap.append(iconBox, infoDiv);
+
+          const shareBadge = document.createElement('span');
+          shareBadge.className = item.sharePercent >= 25 ? 'badge badge-danger' : 'badge badge-neutral';
+          shareBadge.textContent = `سهم: ${Utils.formatNumber(item.sharePercent, 1)}٪`;
+
+          header.append(titleWrap, shareBadge);
+
+          const specs = document.createElement('div');
+          specs.className = 'appliance-specs';
+          specs.innerHTML = `
+            <div>توان: <strong>${Utils.formatNumber(item.watts, 0)} وات</strong> (${Utils.toPersianDigits(item.count)} عدد)</div>
+            <div>کارکرد: <strong>${Utils.formatNumber(item.hoursPerDay, 1)} ساعت/روز</strong></div>
+            <div>مصرف روزانه: <strong>${Utils.formatNumber(item.dailyAvgKwh, 2)} kWh</strong></div>
+            <div>مصرف ماهانه: <strong style="color:var(--secondary);">${Utils.formatNumber(item.monthlyKwh, 1)} kWh</strong></div>
+          `;
+
+          const actions = document.createElement('div');
+          actions.className = 'appliance-actions';
+
+          const logBtn = document.createElement('button');
+          logBtn.type = 'button';
+          logBtn.className = 'btn btn-outline btn-sm';
+          logBtn.textContent = 'ثبت مصرف';
+          logBtn.onclick = () => this.openUsageModal(null, item.id);
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn btn-outline btn-sm';
+          editBtn.textContent = 'ویرایش';
+          editBtn.onclick = () => this.openApplianceModal(item.id);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-danger btn-sm';
+          delBtn.textContent = 'حذف';
+          delBtn.onclick = () => this.confirmDeleteAppliance(item.id);
+
+          actions.append(logBtn, editBtn, delBtn);
+          card.append(strip, header, specs, actions);
+          grid.appendChild(card);
+        });
+      },
+
+      resetLogFilters() {
+        document.getElementById('logApplianceFilter').value = 'all';
+        document.getElementById('logDateFromFilter').value = '';
+        document.getElementById('logDateToFilter').value = '';
+        this.renderUsagePage();
+      },
+
+      renderUsagePage() {
+        // پر کردن سلکت فیلتر وسیله
+        const filterSelect = document.getElementById('logApplianceFilter');
+        const currentVal = filterSelect.value;
+        filterSelect.innerHTML = '<option value="all">همه وسایل</option>';
+        this.state.appliances.forEach(a => {
+          const opt = document.createElement('option');
+          opt.value = a.id;
+          opt.textContent = a.name;
+          filterSelect.appendChild(opt);
+        });
+        filterSelect.value = currentVal || 'all';
+
+        // رندر قرائت‌های کنتور
+        const meterContainer = document.getElementById('meterReadingsContainer');
+        const sortedMeters = [...this.state.meterReadings].sort((a, b) => a.date.localeCompare(b.date));
+
+        if (sortedMeters.length === 0) {
+          meterContainer.innerHTML = '<div style="color:var(--text-muted); font-size:0.88rem;">هنوز عدد کنتوری ثبت نشده است. با ثبت دو قرائت در تاریخ‌های مختلف، مصرف واقعی دوره محاسبه می‌شود.</div>';
+        } else {
+          const wrap = document.createElement('div');
+          wrap.className = 'table-responsive';
+          const table = document.createElement('table');
+          table.innerHTML = `
+            <thead>
+              <tr>
+                <th>تاریخ قرائت</th>
+                <th>عدد کنتور (kWh)</th>
+                <th>مصرف واقعی دوره</th>
+                <th>توضیحات</th>
+                <th>عملیات</th>
+              </tr>
+            </thead>
+          `;
+          const tbody = document.createElement('tbody');
+          sortedMeters.forEach((m, idx) => {
+            const tr = document.createElement('tr');
+            const prev = idx > 0 ? sortedMeters[idx - 1] : null;
+            const diffText = prev ? `${Utils.formatNumber(m.reading - prev.reading, 1)} kWh` : 'قرائت پایه';
+
+            const tdDate = document.createElement('td');
+            tdDate.textContent = Utils.toJalaliString(m.date);
+            const tdRead = document.createElement('td');
+            tdRead.textContent = Utils.formatNumber(m.reading, 1);
+            const tdDiff = document.createElement('td');
+            tdDiff.innerHTML = `<span class="badge ${prev ? 'badge-success' : 'badge-neutral'}">${diffText}</span>`;
+            const tdNote = document.createElement('td');
+            tdNote.textContent = m.notes || '-';
+            const tdAct = document.createElement('td');
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn btn-danger btn-sm';
+            delBtn.textContent = 'حذف';
+            delBtn.onclick = () => this.confirmDeleteMeter(m.id);
+            tdAct.appendChild(delBtn);
+
+            tr.append(tdDate, tdRead, tdDiff, tdNote, tdAct);
+            tbody.appendChild(tr);
+          });
+          table.appendChild(tbody);
+          wrap.appendChild(table);
+          meterContainer.innerHTML = '';
+          meterContainer.appendChild(wrap);
+        }
+
+        // رندر تاریخچه ثبت مصرف وسایل
+        const appFilter = filterSelect.value;
+        const fromDate = document.getElementById('logDateFromFilter').value;
+        const toDate = document.getElementById('logDateToFilter').value;
+
+        let logs = [...this.state.usageLogs];
+        if (appFilter !== 'all') logs = logs.filter(l => l.applianceId === appFilter);
+        if (fromDate) logs = logs.filter(l => l.date >= fromDate);
+        if (toDate) logs = logs.filter(l => l.date <= toDate);
+
+        logs.sort((a, b) => b.date.localeCompare(a.date));
+
+        const logsContainer = document.getElementById('usageLogsContainer');
+        if (logs.length === 0) {
+          logsContainer.innerHTML = `
+            <div class="empty-state">
+              <div style="font-weight:bold; margin-bottom:6px;">سابقه مصرفی ثبت نشده است</div>
+              <p style="font-size:0.88rem;">با دکمه «ثبت مصرف وسیله» می‌توانید استفاده روزانه هر دستگاه را ثبت کنید.</p>
+            </div>`;
+          return;
+        }
+
+        const wrap = document.createElement('div');
+        wrap.className = 'table-responsive';
+        const table = document.createElement('table');
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th>تاریخ</th>
+              <th>وسیله</th>
+              <th>مدت استفاده</th>
+              <th>تعداد / دفعات</th>
+              <th>مصرف محاسبه‌شده</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+        `;
+        const tbody = document.createElement('tbody');
+        logs.forEach(log => {
+          const appItem = this.state.appliances.find(a => a.id === log.applianceId);
+          const kwh = EnergyEngine.calcUsageLogKwh(log, appItem);
+
+          const tr = document.createElement('tr');
+          const tdDate = document.createElement('td');
+          tdDate.textContent = Utils.toJalaliString(log.date) + (log.startTime ? ` (${Utils.toPersianDigits(log.startTime)})` : '');
+
+          const tdApp = document.createElement('td');
+          tdApp.textContent = appItem ? appItem.name : 'وسیله حذف‌شده';
+
+          const tdDur = document.createElement('td');
+          tdDur.textContent = `${Utils.toPersianDigits(log.hours)} ساعت و ${Utils.toPersianDigits(log.minutes)} دقیقه`;
+
+          const tdCnt = document.createElement('td');
+          tdCnt.textContent = `${Utils.toPersianDigits(log.activeCount)} دستگاه × ${Utils.toPersianDigits(log.times)} بار`;
+
+          const tdKwh = document.createElement('td');
+          tdKwh.innerHTML = `<strong>${Utils.formatNumber(kwh, 2)} kWh</strong>`;
+
+          const tdAct = document.createElement('td');
+          tdAct.style.display = 'flex';
+          tdAct.style.gap = '6px';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn btn-outline btn-sm';
+          editBtn.textContent = 'ویرایش';
+          editBtn.onclick = () => this.openUsageModal(log.id);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-danger btn-sm';
+          delBtn.textContent = 'حذف';
+          delBtn.onclick = () => this.confirmDeleteUsageLog(log.id);
+
+          tdAct.append(editBtn, delBtn);
+          tr.append(tdDate, tdApp, tdDur, tdCnt, tdKwh, tdAct);
+          tbody.appendChild(tr);
+        });
+
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        logsContainer.innerHTML = '';
+        logsContainer.appendChild(wrap);
+      },
+
+      renderAnalyticsPage(analytics = null) {
+        if (!analytics) {
+          analytics = EnergyEngine.computeHouseAnalytics(
+            this.state.appliances,
+            this.state.usageLogs,
+            this.state.meterReadings,
+            this.state.settings
+          );
+        }
+
+        const period = this.state.analyticsPeriod;
+        const periodNames = { daily: 'روزانه', weekly: 'هفتگی', monthly: 'ماهانه', yearly: 'سالانه' };
+        const pName = periodNames[period];
+
+        document.getElementById('barPeriodTitle').textContent = pName;
+        document.getElementById('trendPeriodTitle').textContent = pName;
+        document.getElementById('anaTotalLabel').textContent = `مجموع مصرف تخمینی (${pName})`;
+
+        const totalVal = period === 'daily' ? analytics.totalDailyEst :
+                         period === 'weekly' ? analytics.totalWeeklyEst :
+                         period === 'yearly' ? analytics.totalYearlyEst : analytics.totalMonthlyEst;
+
+        document.getElementById('anaTotalKwh').textContent = Utils.formatNumber(totalVal, 1);
+        document.getElementById('anaAvgDaily').textContent = Utils.formatNumber(analytics.totalDailyEst, 2);
+        document.getElementById('anaAvgMonthly').textContent = `میانگین ماهانه: ${Utils.formatNumber(analytics.totalMonthlyEst, 1)} kWh`;
+
+        const top = analytics.sortedByConsumption[0];
+        document.getElementById('anaTopApp').textContent = top ? top.name : 'ثبت نشده';
+        document.getElementById('anaTopAppShare').textContent = top ? `سهم از کل: ${Utils.formatNumber(top.sharePercent, 1)}٪` : 'سهم: ۰٪';
+
+        if (analytics.lastMeterConsumption) {
+          const diffEstVsActual = analytics.lastMeterConsumption.diffKwh - analytics.totalMonthlyEst;
+          document.getElementById('anaDiffMeter').textContent = `${Utils.formatNumber(Math.abs(diffEstVsActual), 1)} kWh ${diffEstVsActual >= 0 ? 'بیشتر از تخمین' : 'کمتر از تخمین'}`;
+        } else {
+          document.getElementById('anaDiffMeter').textContent = 'نیاز به ۲ قرائت کنتور';
+        }
+
+        document.getElementById('anaForecast').textContent = analytics.forecastMonthFromLogs
+          ? `پیش‌بینی پایان ماه (تخمینی از سوابق): ${Utils.formatNumber(analytics.forecastMonthFromLogs, 1)} kWh`
+          : 'پیش‌بینی ماه جاری: داده کافی ثبت نشده';
+
+        // نمودار دایره‌ای
+        this.renderPieChart('analyticsPieContainer', analytics.sortedByConsumption);
+
+        // نمودار میله‌ای مقایسه وسایل
+        const barContainer = document.getElementById('analyticsBarContainer');
+        barContainer.innerHTML = '';
+        if (analytics.sortedByConsumption.length === 0) {
+          barContainer.innerHTML = '<div class="empty-state">داده‌ای برای رسم نمودار مقایسه وجود ندارد.</div>';
+        } else {
+          const listDiv = document.createElement('div');
+          listDiv.className = 'bar-chart-list';
+          const maxKwh = Math.max(...analytics.sortedByConsumption.map(a =>
+            period === 'daily' ? a.dailyAvgKwh : period === 'weekly' ? a.weeklyKwh : period === 'yearly' ? a.yearlyKwh : a.monthlyKwh
+          ), 0.1);
+
+          analytics.sortedByConsumption.forEach(item => {
+            const val = period === 'daily' ? item.dailyAvgKwh :
+                        period === 'weekly' ? item.weeklyKwh :
+                        period === 'yearly' ? item.yearlyKwh : item.monthlyKwh;
+            const pct = (val / maxKwh) * 100;
+
+            const row = document.createElement('div');
+            row.className = 'bar-row';
+
+            const head = document.createElement('div');
+            head.className = 'bar-row-header';
+            const nSpan = document.createElement('span');
+            nSpan.textContent = item.name;
+            const vSpan = document.createElement('strong');
+            vSpan.textContent = `${Utils.formatNumber(val, 2)} kWh`;
+            head.append(nSpan, vSpan);
+
+            const track = document.createElement('div');
+            track.className = 'bar-track';
+            const fill = document.createElement('div');
+            fill.className = 'bar-fill';
+            fill.style.width = `${pct}%`;
+            fill.style.backgroundColor = item.color;
+            track.appendChild(fill);
+
+            row.append(head, track);
+            listDiv.appendChild(row);
+          });
+          barContainer.appendChild(listDiv);
+        }
+
+        // نمودار روند زمانی بر اساس تاریخ واقعی سوابق
+        this.renderTrendChart(period);
+      },
+
+      renderPieChart(containerId, sortedItems) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+
+        const validItems = sortedItems.filter(i => i.monthlyKwh > 0);
+        if (validItems.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state" style="padding:24px 12px;">
+              <div style="font-weight:bold; margin-bottom:4px;">نمودار سهم وسایل خالی است</div>
+              <p style="font-size:0.85rem;">با افزودن وسایل برقی و ساعات استفاده آن‌ها، سهم هر دستگاه در این نمودار نمایش داده می‌شود.</p>
+            </div>`;
+          return;
+        }
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'chart-wrapper';
+
+        // راهنمای رنگ‌ها بالای نمودار
+        const legend = document.createElement('div');
+        legend.className = 'pie-legend';
+
+        const detailBox = document.createElement('div');
+        detailBox.style.cssText = 'background:var(--bg-subtle); padding:8px 14px; border-radius:8px; font-size:0.85rem; text-align:center; width:100%;';
+        detailBox.textContent = 'روی هر بخش از نمودار یا راهنما کلیک کنید تا جزئیات دقیق نمایش داده شود.';
+
+        const selectSlice = (item) => {
+          this.state.selectedPieAppId = item.id;
+          detailBox.textContent = `${item.name}: مصرف ماهانه ${Utils.formatNumber(item.monthlyKwh, 2)} kWh معادل ${Utils.formatNumber(item.sharePercent, 1)}٪ از کل مصرف`;
+          legend.querySelectorAll('.legend-item').forEach(el => {
+            el.classList.toggle('selected', el.dataset.id === item.id);
+          });
+        };
+
+        validItems.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'legend-item';
+          btn.dataset.id = item.id;
+          if (this.state.selectedPieAppId === item.id) btn.classList.add('selected');
+
+          const dot = document.createElement('span');
+          dot.className = 'legend-dot';
+          dot.style.backgroundColor = item.color;
+
+          const label = document.createElement('span');
+          label.textContent = `${item.name} (${Utils.formatNumber(item.sharePercent, 0)}٪)`;
+
+          btn.append(dot, label);
+          btn.addEventListener('click', () => selectSlice(item));
+          legend.appendChild(btn);
+        });
+
+        // رسم SVG دایره‌ای
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '-1.1 -1.1 2.2 2.2');
+        svg.style.cssText = 'width:210px; height:210px; transform:rotate(-90deg); overflow:visible;';
+
+        let cumulativePercent = 0;
+        const getCoords = (pct) => {
+          const x = Math.cos(2 * Math.PI * pct);
+          const y = Math.sin(2 * Math.PI * pct);
+          return [x, y];
+        };
+
+        if (validItems.length === 1) {
+          const circle = document.createElementNS(svgNS, 'circle');
+          circle.setAttribute('cx', '0');
+          circle.setAttribute('cy', '0');
+          circle.setAttribute('r', '1');
+          circle.setAttribute('fill', validItems[0].color);
+          circle.style.cursor = 'pointer';
+          circle.addEventListener('click', () => selectSlice(validItems[0]));
+          svg.appendChild(circle);
+        } else {
+          validItems.forEach(item => {
+            const sliceFraction = item.sharePercent / 100;
+            const [startX, startY] = getCoords(cumulativePercent);
+            cumulativePercent += sliceFraction;
+            const [endX, endY] = getCoords(cumulativePercent);
+            const largeArc = sliceFraction > 0.5 ? 1 : 0;
+
+            const pathData = [
+              `M ${startX} ${startY}`,
+              `A 1 1 0 ${largeArc} 1 ${endX} ${endY}`,
+              `L 0 0`
+            ].join(' ');
+
+            const path = document.createElementNS(svgNS, 'path');
+            path.setAttribute('d', pathData);
+            path.setAttribute('fill', item.color);
+            path.setAttribute('stroke', 'var(--bg-card)');
+            path.setAttribute('stroke-width', '0.03');
+            path.style.cursor = 'pointer';
+            path.addEventListener('click', () => selectSlice(item));
+            svg.appendChild(path);
+          });
+        }
+
+        // دایره مرکزی برای ظاهر Donut مدرن
+        const innerHole = document.createElementNS(svgNS, 'circle');
+        innerHole.setAttribute('cx', '0');
+        innerHole.setAttribute('cy', '0');
+        innerHole.setAttribute('r', '0.52');
+        innerHole.setAttribute('fill', 'var(--bg-card)');
+        svg.appendChild(innerHole);
+
+        wrapper.append(legend, svg, detailBox);
+        container.appendChild(wrapper);
+
+        if (this.state.selectedPieAppId) {
+          const found = validItems.find(i => i.id === this.state.selectedPieAppId);
+          if (found) selectSlice(found);
+        }
+      },
+
+      renderTrendChart(period) {
+        const container = document.getElementById('analyticsTrendContainer');
+        container.innerHTML = '';
+
+        if (this.state.usageLogs.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state" style="padding:20px;">
+              <div style="font-weight:bold; margin-bottom:4px;">هنوز سابقه مصرف روزانه‌ای ثبت نشده است</div>
+              <p style="font-size:0.85rem;">برای مشاهده روند مصرف واقعی در تاریخ‌های مختلف، از بخش «ثبت مصرف برق» استفاده کنید.</p>
+            </div>`;
+          return;
+        }
+
+        // گروه‌بندی مصرف واقعی بر اساس بازه انتخابی
+        const grouped = {};
+        this.state.usageLogs.forEach(log => {
+          const appObj = this.state.appliances.find(a => a.id === log.applianceId);
+          const kwh = EnergyEngine.calcUsageLogKwh(log, appObj);
+          let key = log.date;
+          let label = Utils.toJalaliString(log.date);
+
+          if (period === 'monthly') {
+            key = log.date.slice(0, 7);
+            label = Utils.toJalaliString(`${key}-01`).replace(/۱\s+/, '');
+          } else if (period === 'yearly') {
+            key = log.date.slice(0, 4);
+            label = `سال میلادی ${Utils.toPersianDigits(key)}`;
+          } else if (period === 'weekly') {
+            const d = new Date(log.date);
+            const weekNum = Math.ceil(d.getDate() / 7);
+            key = `${log.date.slice(0, 7)}-W${weekNum}`;
+            label = `هفته ${Utils.toPersianDigits(weekNum)} (${Utils.toJalaliString(log.date)})`;
+          }
+
+          if (!grouped[key]) grouped[key] = { label, kwh: 0 };
+          grouped[key].kwh += kwh;
+        });
+
+        const entries = Object.entries(grouped).sort((a, b) => a[0].localeCompare(b[0])).slice(-10);
+        const maxVal = Math.max(...entries.map(e => e[1].kwh), 0.1);
+
+        const listDiv = document.createElement('div');
+        listDiv.className = 'bar-chart-list';
+
+        entries.forEach(([, data]) => {
+          const row = document.createElement('div');
+          row.className = 'bar-row';
+
+          const head = document.createElement('div');
+          head.className = 'bar-row-header';
+          const lbl = document.createElement('span');
+          lbl.textContent = data.label;
+          const val = document.createElement('strong');
+          val.textContent = `${Utils.formatNumber(data.kwh, 2)} kWh`;
+          head.append(lbl, val);
+
+          const track = document.createElement('div');
+          track.className = 'bar-track';
+          const fill = document.createElement('div');
+          fill.className = 'bar-fill';
+          fill.style.width = `${(data.kwh / maxVal) * 100}%`;
+          fill.style.backgroundColor = 'var(--accent)';
+          track.appendChild(fill);
+
+          row.append(head, track);
+          listDiv.appendChild(row);
+        });
+
+        container.appendChild(listDiv);
+      },
+
+      renderAdvisorPage(analytics = null) {
+        if (!analytics) {
+          analytics = EnergyEngine.computeHouseAnalytics(
+            this.state.appliances,
+            this.state.usageLogs,
+            this.state.meterReadings,
+            this.state.settings
+          );
+        }
+
+        const container = document.getElementById('advisorContent');
+        container.innerHTML = '';
+
+        if (analytics.sortedByConsumption.length === 0) {
+          container.innerHTML = `
+            <div class="card empty-state">
+              <div style="font-weight:bold; margin-bottom:6px;">اطلاعاتی برای تحلیل هوشمند وجود ندارد</div>
+              <p style="font-size:0.88rem; margin-bottom:14px;">ابتدا وسایل برقی خانه را ثبت کنید تا مشاور وات‌وایز راهکارهای اختصاصی صرفه‌جویی را محاسبه کند.</p>
+              <button type="button" class="btn btn-primary" onclick="app.openApplianceModal()">افزودن وسیله برقی</button>
+            </div>`;
+          return;
+        }
+
+        const adviceCards = [];
+
+        analytics.sortedByConsumption.forEach(item => {
+          const norm = Utils.normalizePersianText(item.name);
+          if (item.sharePercent < 8 && item.standby !== 'yes') return;
+
+          let problem = '';
+          let cause = '';
+          let solutions = [];
+          let savingEst = '';
+
+          if (norm.includes('یخچال') || norm.includes('فریزر')) {
+            problem = `سهم بالای «${item.name}» (${Utils.formatNumber(item.sharePercent, 1)}٪ از کل مصرف خانه)`;
+            cause = 'کارکرد ۲۴ ساعته کمپرسور یا نفوذ گرما به داخل کابین دستگاه.';
+            solutions = [
+              'سلامت لاستیک دور در را بررسی کنید (قرار دادن یک برگ کاغذ لای در و کشیدن آن).',
+              'دمای یخچال را روی ۴ درجه و فریزر را روی منفی ۱۸ درجه تنظیم کنید.',
+              'فاصله پشت یخچال تا دیوار را حداقل ۱۰ سانتی‌متر حفظ کنید تا تهویه کندانسور انجام شود.',
+              'از قرار دادن یخچال در کنار اجاق گاز یا نور مستقیم خورشید خودداری کنید.'
+            ];
+            savingEst = `صرفه‌جویی تخمینی با تنظیم دما و تهویه مناسب: حدود ${Utils.formatNumber(item.monthlyKwh * 0.15, 1)} kWh در ماه`;
+          } else if (norm.includes('کولر') || item.category === 'سرمایش و گرمایش') {
+            problem = `مصرف قابل توجه سیستم «${item.name}» (${Utils.formatNumber(item.monthlyKwh, 1)} kWh در ماه)`;
+            cause = 'تنظیم دمای بسیار پایین یا اتلاف برودت/حرارت از درز پنجره‌ها.';
+            solutions = [
+              'دمای آسایش کولر گازی را روی ۲۴ تا ۲۶ درجه سانتی‌گراد تنظیم کنید (هر درجه سردتر تا ۶٪ مصرف را بالا می‌برد).',
+              'فیلترهای هوا و کندانسور بیرونی را به صورت دوره‌ای تمیز کنید.',
+              'هنگام روشن بودن کولر، درها و پنجره‌ها را بسته نگه دارید و از پرده ضخیم استفاده کنید.'
+            ];
+            savingEst = `صرفه‌جویی تخمینی با بهینه‌سازی دما و فیلترها: حدود ${Utils.formatNumber(item.monthlyKwh * 0.2, 1)} kWh در ماه`;
+          } else if (item.category === 'روشنایی' || norm.includes('لامپ')) {
+            problem = `مصرف بالای بخش روشنایی «${item.name}» (${Utils.formatNumber(item.hoursPerDay, 1)} ساعت در روز)`;
+            cause = 'روشن ماندن چراغ در فضاهای بدون حضور افراد یا استفاده از لامپ‌های پرمصرف.';
+            solutions = [
+              'در صورت استفاده از لامپ‌های قدیمی یا کم‌مصرف فلورسنت، آن‌ها را با لامپ‌های LED استاندارد جایگزین کنید.',
+              'چراغ اتاق‌ها و راهروهای خالی را بلافاصله خاموش کنید.',
+              'در طول روز پرده‌ها را کنار بزنید و از نور طبیعی حداکثر استفاده را ببرید.'
+            ];
+            savingEst = `صرفه‌جویی تخمینی با مدیریت زمان روشنایی: حدود ${Utils.formatNumber(item.monthlyKwh * 0.25, 1)} kWh در ماه`;
+          } else if (item.standby === 'yes' || item.category === 'سرگرمی و الکترونیک') {
+            problem = `مصرف پنهان و مداوم «${item.name}» در حالت آماده‌به‌کار (Standby)`;
+            cause = 'باقی ماندن دستگاه در حالت استندبای یا روشن بودن بدون استفاده فعال.';
+            solutions = [
+              'از محافظ برق کلیددار استفاده کنید و شب‌ها یا هنگام خروج از منزل کلید آن را خاموش کنید.',
+              'تنظیمات خاموشی خودکار (Auto Power Off) را در منوی دستگاه فعال کنید.',
+              'شارژرها را پس از تکمیل شارژ از پریز جدا کنید.'
+            ];
+            savingEst = `صرفه‌جویی تخمینی با قطع کامل جریان استندبای: حدود ${Utils.formatNumber(item.monthlyKwh * 0.1, 1)} kWh در ماه`;
+          } else {
+            problem = `سهم ${Utils.formatNumber(item.sharePercent, 1)}٪ دستگاه «${item.name}» در سبد مصرف خانه`;
+            cause = `توان بالا (${Utils.formatNumber(item.watts, 0)} وات) یا کارکرد ${Utils.formatNumber(item.hoursPerDay, 1)} ساعته در روز.`;
+            solutions = [
+              'استفاده از این دستگاه را به ساعات غیراوج مصرف (صبح زود یا اواخر شب) منتقل کنید.',
+              'در صورت امکان، مدت زمان کارکرد روزانه را ۳۰ دقیقه کاهش دهید.'
+            ];
+            savingEst = `کاهش تخمینی مصرف با ۳۰ دقیقه استفاده کمتر در روز: حدود ${Utils.formatNumber((item.watts * item.count * 0.5 * 30) / 1000, 1)} kWh در ماه`;
+          }
+
+          adviceCards.push({ item, problem, cause, solutions, savingEst });
+        });
+
+        if (adviceCards.length === 0) {
+          container.innerHTML = `
+            <div class="card">
+              <div class="card-title"><span>وضعیت متعادل وسایل</span></div>
+              <p style="font-size:0.9rem; color:var(--text-muted);">
+                در حال حاضر هیچ وسیله‌ای الگوی مصرف غیرعادی یا حالت آماده‌به‌کار پرمصرف ندارد. با ثبت دقیق‌تر ساعات کارکرد وسایل، تحلیل‌های جدید نمایش داده می‌شوند.
+              </p>
+            </div>`;
+          return;
+        }
+
+        adviceCards.forEach(adv => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.style.borderRight = `5px solid ${adv.item.color}`;
+
+          const title = document.createElement('div');
+          title.className = 'card-title';
+          title.textContent = adv.problem;
+
+          const causeP = document.createElement('p');
+          causeP.style.cssText = 'font-size:0.88rem; color:var(--text-muted); margin-bottom:10px;';
+          causeP.innerHTML = `<strong>علت احتمالی:</strong> ${adv.cause}`;
+
+          const ul = document.createElement('ul');
+          ul.style.cssText = 'padding-right:20px; font-size:0.88rem; margin-bottom:12px; display:flex; flex-direction:column; gap:6px;';
+          adv.solutions.forEach(s => {
+            const li = document.createElement('li');
+            li.textContent = s;
+            ul.appendChild(li);
+          });
+
+          const savingBadge = document.createElement('div');
+          savingBadge.className = 'badge badge-success';
+          savingBadge.style.borderRadius = '8px';
+          savingBadge.style.padding = '8px 12px';
+          savingBadge.textContent = adv.savingEst;
+
+          card.append(title, causeP, ul, savingBadge);
+          container.appendChild(card);
+        });
+      },
+
+      renderSettingsPage() {
+        const s = this.state.settings;
+        document.getElementById('setFamilyName').value = s.familyName || '';
+        document.getElementById('setMembers').value = s.members || 3;
+        document.getElementById('setCity').value = s.city || '';
+        document.getElementById('setHomeType').value = s.homeType || '';
+        document.getElementById('setTariff').value = s.tariff !== '' ? s.tariff : '';
+        document.getElementById('setMonthlyGoal').value = s.monthlyGoal !== '' ? s.monthlyGoal : '';
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      app.init();
+    });
+  </script>
+  
+  
+<!-- WattWise Service Worker Registration -->
+
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+
+  if (
+    location.protocol !== 'https:' &&
+    location.hostname !== 'localhost' &&
+    location.hostname !== '127.0.0.1'
+  ) {
+    return;
+  }
+
+  window.addEventListener('load', async function () {
+    try {
+      const baseURL = new URL('./', document.baseURI);
+
+      const swURL = new URL(
+        'service-worker.js',
+        baseURL
+      );
+
+      const registration = await navigator.serviceWorker.register(
+        swURL.href,
+        {
+          scope: baseURL.pathname
+        }
+      );
+
+      console.log(
+        'WattWise PWA registered successfully:',
+        registration.scope
+      );
+
+    } catch (error) {
+      console.error(
+        'WattWise Service Worker registration failed:',
+        error
+      );
+    }
+  });
+})();
+</script>
+
+  
+<!-- WattWise Service Worker Registration -->
+
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+
+  if (
+    location.protocol !== 'https:' &&
+    location.hostname !== 'localhost' &&
+    location.hostname !== '127.0.0.1'
+  ) {
+    return;
+  }
+
+  window.addEventListener('load', async function () {
+    try {
+      const baseURL = new URL('./', document.baseURI);
+
+      const swURL = new URL(
+        'service-worker.js',
+        baseURL
+      );
+
+      const registration = await navigator.serviceWorker.register(
+        swURL.href,
+        {
+          scope: baseURL.pathname
+        }
+      );
+
+      console.log(
+        'WattWise PWA registered successfully:',
+        registration.scope
+      );
+
+    } catch (error) {
+      console.error(
+        'WattWise Service Worker registration failed:',
+        error
+      );
+    }
+  });
+})();
+</script>
+
+
+<!-- WattWise Service Worker Registration -->
+
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+
+  if (
+    location.protocol !== 'https:' &&
+    location.hostname !== 'localhost' &&
+    location.hostname !== '127.0.0.1'
+  ) {
+    return;
+  }
+
+  window.addEventListener('load', async function () {
+    try {
+      const baseURL = new URL('./', document.baseURI);
+
+      const swURL = new URL(
+        'service-worker.js',
+        baseURL
+      );
+
+      const registration = await navigator.serviceWorker.register(
+        swURL.href,
+        {
+          scope: baseURL.pathname
+        }
+      );
+
+      console.log(
+        'WattWise PWA registered successfully:',
+        registration.scope
+      );
+
+    } catch (error) {
+      console.error(
+        'WattWise Service Worker registration failed:',
+        error
+      );
+    }
+  });
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body>
+</html>

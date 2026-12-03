@@ -1,0 +1,35 @@
+
+{
+  "id": "./",
+  "name": "وات‌وایز (WattWise) | مدیریت هوشمند مصرف برق خانواده",
+  "short_name": "وات‌وایز",
+  "description": "مدیریت هوشمند مصرف برق خانواده؛ ثبت وسایل برقی، محاسبه مصرف، تحلیل انرژی و ارائه راهکارهای صرفه‌جویی.",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F3F7FA",
+  "theme_color": "#142B45",
+  "categories": [
+    "utilities",
+    "lifestyle",
+    "productivity"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
